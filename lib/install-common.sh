@@ -111,3 +111,31 @@ next_steps() {
   printf '         ./installAiMobile.sh  (web + React Native skillset)\n'
   printf '    7. herdr                 → then `hdev <project>` (nvim + agent; -o agent only)\n\n'
 }
+
+# ── AI installers (installAi*.sh) ─────────────────────────────────────────────
+# A failed step does not stop the run. `try` records the step name; at the end,
+# `failure_summary` lists the failed steps and returns 1 if there is one.
+STEP_FAILED=()
+
+# try <step name> <command...>
+try() {
+  local name="$1"; shift
+  "$@" || { printf '  \033[1;31m✗ %s failed\033[0m\n' "$name"; STEP_FAILED+=("$name"); }
+}
+
+# skill_add <step name> <skills add arguments...>
+# Runs from $HOME: the skills CLI installs into ./.agents/skills relative to cwd.
+# `-y` (a `skills` flag, not the npx flag) stops all prompts on a fresh machine.
+skill_add() {
+  local name="$1"; shift
+  try "$name" in_home npx --yes skills add "$@" -y
+}
+in_home() { (cd "$HOME" && "$@"); }
+
+failure_summary() {
+  if ((${#STEP_FAILED[@]})); then
+    printf '\n\033[1;31m%d step(s) failed — rerun the script after you fix them:\033[0m\n' "${#STEP_FAILED[@]}"
+    printf '  - %s\n' "${STEP_FAILED[@]}"
+    return 1
+  fi
+}
