@@ -74,7 +74,7 @@ if ((!CHECK_ONLY)); then
   # 7. herdr: agent hooks + reload config into a running server
   if have herdr; then
     if herdr_integrations >/dev/null 2>&1; then ok "herdr agent hooks reinstalled"
-    else bad "herdr agent hooks failed" "herdr integration install claude (then codex, opencode) to see the error"; fi
+    else bad "herdr agent hooks failed" "herdr integration install claude (then codex) to see the error"; fi
     # capture first: `herdr status | grep -q` + pipefail misreads SIGPIPE as "not running"
     if [[ "$(herdr status 2>/dev/null)" == *"status: running"* ]]; then
       if herdr server reload-config >/dev/null 2>&1; then ok "herdr config reloaded into running server"
@@ -88,7 +88,7 @@ step "Checks"
 # tools — npm globals (codex on Linux) live under fnm's Node
 have fnm && eval "$(fnm env --log-level quiet)"
 n=${#FAILED[@]}
-for c in git stow fish zsh nvim herdr jq fzf zoxide rg fd bat eza lazygit delta yazi starship gh fnm claude codex opencode; do
+for c in git stow fish zsh nvim herdr jq fzf zoxide rg fd bat eza lazygit delta yazi starship gh fnm claude codex; do
   have "$c" || bad "$c not found" "$([[ $OS == Darwin ]] && echo ./install.sh || echo ./installLinux.sh)"
 done
 ((${#FAILED[@]} == n)) && ok "all required tools on PATH"

@@ -9,7 +9,7 @@ export PATH="$HOME/.local/bin:$PATH"
 version_ge() { [[ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -1)" == "$2" ]]; }
 
 for c in fish zsh stow nvim herdr starship git gh lazygit delta eza bat fd rg fzf zoxide \
-         jq yazi ya vivid ouch go fnm pyenv rbenv claude opencode; do
+         jq yazi ya vivid ouch go fnm pyenv rbenv claude; do
   command -v "$c" >/dev/null && ok "$c" || fail "missing: $c"
 done
 

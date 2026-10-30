@@ -76,10 +76,9 @@ brew upgrade --cask codex || true
 # Conductor self-updates; a copy dragged into /Applications by hand would make
 # the cask install abort on "already an App at ..."
 [[ -d /Applications/Conductor.app ]] || brew install --cask conductor
-# opencode's official tap — newer brew refuses untrusted taps until trusted
-brew tap anomalyco/tap
-brew trust anomalyco/tap 2>/dev/null || true
-brew install anomalyco/tap/opencode
+# OpenCode is no longer used: remove it if an older run installed it.
+brew list anomalyco/tap/opencode &>/dev/null && brew uninstall anomalyco/tap/opencode || true
+brew untap anomalyco/tap 2>/dev/null || true
 # Remove copies installed outside brew (curl/webi/npm) — ~/.local/bin and fnm's
 # node bin sit ahead of brew on PATH, so a stale copy silently wins.
 for bin in herdr gh webi; do

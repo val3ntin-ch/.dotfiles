@@ -15,3 +15,6 @@ export ANTIDOTE_HOME="$HOME/.local/share/antidote"
 # make it also read $ZDOTDIR/.zshenv, so source it explicitly (PATH, EDITOR,
 # telemetry opt-outs live there).
 [[ -r "$ZDOTDIR/.zshenv" ]] && source "$ZDOTDIR/.zshenv"
+
+# Unity CLI
+[[ -r "$HOME/.unity/env" ]] && . "$HOME/.unity/env"

@@ -42,12 +42,12 @@ Open a new terminal when done. Zsh is the default shell; fish is fully configure
 | 1 | Install Homebrew (skip if already installed) |
 | 2 | Install all CLI tools via `brew install` |
 | 3 | Install Yazi + preview dependencies via `brew install` |
-| 4 | Install herdr, Claude Code, Codex, OpenCode, Conductor; remove stale non-brew copies in `~/.local/bin` |
+| 4 | Install herdr, Claude Code, Codex, Conductor (and remove OpenCode if present); remove stale non-brew copies in `~/.local/bin` |
 | 5 | Install Ghostty + Nerd Fonts via `brew install --cask` |
 | 6 | Stow dotfiles to `$HOME` via GNU Stow + create runtime dirs. Pre-existing real files that would conflict (e.g. app-created `~/.config/git/ignore`) are backed up as `*.bak` automatically |
 | 7 | Set zsh as default shell via `chsh` (`LOGIN_SHELL=fish ./install.sh` for fish; skipped if already set) |
 | 8 | Install fish plugins via Fisher |
-| 9 | Install herdr agent-state hooks for claude, codex, opencode |
+| 9 | Install herdr agent-state hooks for claude, codex |
 | 10 | Install Node LTS via fnm + global npm packages (neovim, tree-sitter-cli) |
 | 11 | Install/upgrade Yazi plugins (`ya pkg upgrade`) |
 
@@ -93,7 +93,7 @@ How it gets each tool:
    GitHub releases (lazygit, eza, delta, vivid, ouch, yazi, gh, zoxide, fzf,
    resvg), neovim's release tarball when the distro's nvim is older than
    0.11.2, fzf when older than 0.48 (`fzf --fish`), and the official installers
-   for starship, fnm, herdr, Claude Code and OpenCode. pyenv/rbenv are cloned.
+   for starship, fnm, herdr and Claude Code. pyenv/rbenv are cloned.
 3. **npm (via fnm's Node LTS):** codex, pnpm, yarn, markdownlint-cli2,
    neovim, tree-sitter-cli.
 4. **Desktop only** (auto-detected, or `DESKTOP=1`/`0`): Ghostty from the
@@ -110,7 +110,7 @@ How it gets each tool:
 |---|---|
 | Distro packages | the distro's own official repos (no PPAs, COPRs, AUR or snaps) |
 | GitHub releases | the project's own upstream repo, **sha256-verified** against the digest GitHub publishes for each asset (mismatch or no published digest = refused): junegunn/fzf, jesseduffield/lazygit, eza-community/eza, dandavison/delta, sharkdp/vivid, ouch-org/ouch, sxyazi/yazi, cli/cli, ajeetdsouza/zoxide, linebender/resvg, neovim/neovim, ryanoasis/nerd-fonts |
-| Official install scripts | starship.rs, fnm.vercel.app, herdr.dev, claude.ai, opencode.ai (HTTPS, each project's documented installer) |
+| Official install scripts | starship.rs, fnm.vercel.app, herdr.dev, claude.ai (HTTPS, each project's documented installer) |
 | Git clones | pyenv/pyenv, rbenv/rbenv, rbenv/ruby-build |
 | npm registry | @openai/codex, pnpm, yarn, markdownlint-cli2, neovim, tree-sitter-cli |
 
@@ -132,7 +132,7 @@ Not on Linux: Conductor (macOS app), Homebrew. Debian/Ubuntu's `batcat` and
 ├── lib/install-common.sh   steps shared by both installers (not stowed)
 ├── installAi.sh            agent plugins/skills + agent configs (web) — macOS + Linux
 ├── installAiMobile.sh      installAi.sh + React Native skills
-├── agents/                 Claude/Codex/OpenCode base configs (merged, not stowed)
+├── agents/                 Claude/Codex base configs, shared rules, hooks, skills (merged/linked, not stowed)
 ├── .github/                CI workflow + check.sh (not stowed)
 ├── .zshenv                 sets ZDOTDIR=~/.config/zsh, sources it (only file at $HOME)
 └── .config/
@@ -261,7 +261,6 @@ Native (no plugin needed):
 |---|---|
 | [Claude Code](https://claude.com/claude-code) | Anthropic coding agent (native installer, auto-updates) |
 | [Codex](https://github.com/openai/codex) | OpenAI coding agent (cask) |
-| [OpenCode](https://opencode.ai) | Open-source coding agent (`anomalyco/tap`) |
 | [Conductor](https://conductor.build) | Mac app — parallel Claude/Codex agents in worktrees |
 | [squad](https://github.com/val3ntin-ch/squad) | A team of agents on one repo inside herdr: GPT-6.1 lead, Claude/Codex devs, cross-vendor reviewers, tester (`installAi.sh`) |
 
@@ -341,7 +340,7 @@ Prefix is `Ctrl+t` (same as the old tmux setup).
 
 | Keys | Action |
 |---|---|
-| `hdev [-o] [-n] [-a codex\|opencode] [dir\|zoxide-query]` | Open nvim (left 70%) + an agent (right 30%, default claude) for a project. What already runs is focused, not duplicated. Free panes are used first — the pane you typed `hdev` in (when it's the project's workspace), then idle shell panes — and a pane is split only when none is free. Inside a git repo it uses the repo root. Always prints what it did; herdr errors point to `doctor.sh`. `-o` agent only, `-n` forces a new workspace |
+| `hdev [-o] [-n] [-a codex] [dir\|zoxide-query]` | Open nvim (left 70%) + an agent (right 30%, default claude) for a project. What already runs is focused, not duplicated. Free panes are used first — the pane you typed `hdev` in (when it's the project's workspace), then idle shell panes — and a pane is split only when none is free. Inside a git repo it uses the repo root. Always prints what it did; herdr errors point to `doctor.sh`. `-o` agent only, `-n` forces a new workspace |
 | `Ctrl+h/j/k/l` in nvim | Move between nvim splits, then into the neighbouring herdr pane |
 | `prefix h/j/k/l` | Move between herdr panes (from a shell/agent pane) |
 | `prefix g` / `prefix v` | Split side by side / stacked |
@@ -376,7 +375,6 @@ Opt-outs set by this repo. Auto-updates stay on for Claude Code.
 | `agents/claude/settings.base.json` `env` | Same Claude/plugin opt-outs for agents started outside a shell (Conductor, IDE) |
 | `.config/herdr/config.toml` `[update]` | No background version/manifest checks to herdr.dev — update with `brew upgrade herdr` |
 | `agents/codex/config.base.toml`, `installAi.sh` | Codex `[analytics]` and `[feedback]` disabled; no startup update check (`check_for_update_on_startup = false`, Homebrew updates it) |
-| `agents/opencode/opencode.json` | `"share": "disabled"` — no session upload links |
 
 Your prompts and code still go to the model provider; these switches only cut
 the extra usage tracking.

@@ -187,11 +187,6 @@ have watchman || echo "  watchman not packaged here — only needed for React Na
 step "Herdr + coding agents"
 have herdr  || curl -fsSL https://herdr.dev/install.sh | sh
 have claude || curl -fsSL https://claude.ai/install.sh | bash
-if ! have opencode; then
-  # --no-modify-path: rc files are managed by this repo
-  curl -fsSL https://opencode.ai/install | bash -s -- --no-modify-path
-  link "$HOME/.opencode/bin/opencode"
-fi
 echo "  Conductor is macOS-only — skipped"
 
 # ── 4. Desktop: Ghostty + Nerd Fonts ──────────────────────────────────────────

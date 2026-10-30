@@ -337,7 +337,7 @@ _hdev_nvim_pane() {
 # herdr errors point to ~/.dotfiles/doctor.sh.
 # Mirrors fish version: .config/fish/functions/hdev.fish
 #
-# Usage: hdev [-o] [-n] [-a claude|codex|opencode] [dir | zoxide-query]
+# Usage: hdev [-o] [-n] [-a claude|codex] [dir | zoxide-query]
 #   default: nvim (left 70%) + agent (right 30%)
 #   -o  agent only, no nvim  (-e is accepted and means the default)
 #   -n  always open a new workspace, even if the project already has one

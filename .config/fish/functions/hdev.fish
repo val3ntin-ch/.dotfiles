@@ -1,5 +1,5 @@
 function hdev -d "Herdr workspace for a project: nvim + agent (-o: agent only)"
-    # Usage: hdev [-o] [-n] [-a claude|codex|opencode] [project-dir | zoxide-query]
+    # Usage: hdev [-o] [-n] [-a claude|codex] [project-dir | zoxide-query]
     #   default: nvim (left 70%) + agent (right 30%)
     #   -o  agent only, no nvim  (-e is accepted and means the default)
     #   -n  always open a new workspace, even if the project already has one

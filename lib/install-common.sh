@@ -65,8 +65,8 @@ herdr_integrations() {
   # sidebar — idempotent, rewrites to the current version on rerun.
   # Each agent creates its config dir on first launch; create them now so the
   # hooks install on a fresh machine before any agent has run.
-  mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.config/opencode"
-  for agent in claude codex opencode; do
+  mkdir -p "$HOME/.claude" "$HOME/.codex"
+  for agent in claude codex; do
     herdr integration install "$agent"
   done
 }
@@ -105,7 +105,7 @@ next_steps() {
   printf '    3. :LazyHealth           → verify everything is working\n'
   printf '    4. If `ya pkg upgrade` above changed package.toml, commit it —\n'
   printf '       keeps other machines in sync with the plugin revs that just worked.\n'
-  printf '    5. Log in once: gh auth login · claude · codex · opencode auth login\n'
+  printf '    5. Log in once: gh auth login · claude · codex\n'
   printf '    6. Agent plugins/skills + agent configs (telemetry off) — run one of:\n'
   printf '         ./installAi.sh        (web-only skillset)\n'
   printf '         ./installAiMobile.sh  (web + React Native skillset)\n'
