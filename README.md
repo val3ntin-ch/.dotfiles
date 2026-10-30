@@ -55,7 +55,8 @@ Rerunning is safe: most installed brew packages are left as they are, but
 neovim and codex are upgraded on purpose, and fish plugins, yazi plugins, npm
 globals and the Xcode CLI tools are updated when newer versions exist. `chsh`
 and the Xcode license only prompt when something changes. Then run `./installAi.sh` (or
-`./installAiMobile.sh`) for agent plugins, skills and agent configs.
+`./installAiMobile.sh`) for agent plugins, skills and agent configs; `./installAiGames.sh`
+adds Unity on machines that build games.
 
 **After install — one-time per machine:**
 
@@ -131,7 +132,8 @@ Not on Linux: Conductor (macOS app), Homebrew. Debian/Ubuntu's `batcat` and
 ├── doctor.sh               repair + health check, any machine
 ├── lib/install-common.sh   steps shared by both installers (not stowed)
 ├── installAi.sh            agent plugins/skills + agent configs (web) — macOS + Linux
-├── installAiMobile.sh      installAi.sh + React Native skills
+├── installAiMobile.sh      installAi.sh + React Native, Expo, native and Maestro
+├── installAiGames.sh       Unity plugin + Unity MCP (optional, game machines only)
 ├── agents/                 Claude/Codex base configs, shared rules, hooks, skills (merged/linked, not stowed)
 ├── .github/                CI workflow + check.sh (not stowed)
 ├── .zshenv                 sets ZDOTDIR=~/.config/zsh, sources it (only file at $HOME)
