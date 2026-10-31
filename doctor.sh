@@ -93,25 +93,10 @@ for c in git stow fish zsh nvim herdr jq fzf zoxide rg fd bat eza lazygit delta 
 done
 ((${#FAILED[@]} == n)) && ok "all required tools on PATH"
 
-# skills that agents/GLOBAL.md names (Design & UI/UX, Domain skills) must be
-# installed: as a skill dir for Claude or Codex, or inside a Claude plugin
-skill_found() {
-  local d
-  for d in "$HOME/.claude/skills/$1" "$HOME/.agents/skills/$1" \
-           "$HOME"/.claude/plugins/cache/*/*/*/skills/"$1"; do
-    [[ -f "$d/SKILL.md" ]] && return 0
-  done
-  return 1
-}
-missing=()
-while IFS= read -r s; do
-  skill_found "$s" || missing+=("$s")
-done < <(awk '/^## /{on = /^## (Design & UI\/UX|Domain skills)/} on' "$DOTFILES/agents/GLOBAL.md" \
-  | grep -o '`[^`]*`' | tr -d '`' | sort -u)
-if ((${#missing[@]})); then
-  bad "skills named in agents/GLOBAL.md not installed: ${missing[*]}" "./installAi.sh (or installAiMobile.sh / installAiGames.sh)"
-else
-  ok "all skills named in agents/GLOBAL.md installed"
+# agent setup lives in a separate private repo; run its own check if present
+if [[ -x "$HOME/v-dev/agents/doctor.sh" ]]; then
+  "$HOME/v-dev/agents/doctor.sh" >/dev/null 2>&1 && ok "agent setup (~/v-dev/agents/doctor.sh)" \
+    || bad "agent setup has problems" "$HOME/v-dev/agents/doctor.sh"
 fi
 
 # herdr: version + commands hdev uses

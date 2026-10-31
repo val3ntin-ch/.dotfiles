@@ -118,7 +118,7 @@ export FZF_CTRL_R_OPTS="--preview 'echo {}' --preview-window=down:3:wrap"
 
 
 # ── Privacy / telemetry opt-outs ──────────────────────────────────────────
-# Mirrored in fish conf.d/env.fish and agents/claude/settings.base.json.
+# Mirrored in fish conf.d/env.fish and in the agent setup's Claude settings.
 export DO_NOT_TRACK=1                       # generic convention (Caveman CLI, others)
 export DISABLE_TELEMETRY=1                  # Claude Code usage metrics
 export DISABLE_ERROR_REPORTING=1            # Claude Code error reports

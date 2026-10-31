@@ -54,9 +54,9 @@ Open a new terminal when done. Zsh is the default shell; fish is fully configure
 Rerunning is safe: most installed brew packages are left as they are, but
 neovim and codex are upgraded on purpose, and fish plugins, yazi plugins, npm
 globals and the Xcode CLI tools are updated when newer versions exist. `chsh`
-and the Xcode license only prompt when something changes. Then run `./installAi.sh` (or
-`./installAiMobile.sh`) for agent plugins, skills and agent configs; `./installAiGames.sh`
-adds Unity on machines that build games.
+and the Xcode license only prompt when something changes. Agent plugins, skills, rules
+and agent configs are in a separate private repo; clone it to `~/v-dev/agents` and run
+its `install.sh`.
 
 **After install — one-time per machine:**
 
@@ -79,7 +79,6 @@ nvim
 ```bash
 git clone https://github.com/val3ntin-ch/.dotfiles ~/.dotfiles
 ~/.dotfiles/installLinux.sh
-~/.dotfiles/installAi.sh        # same AI script as macOS
 ```
 
 Works on any distro family with **apt** (Debian, Ubuntu, Mint, Pop!_OS),
@@ -131,10 +130,6 @@ Not on Linux: Conductor (macOS app), Homebrew. Debian/Ubuntu's `batcat` and
 ├── installLinux.sh         Linux bootstrap (apt/dnf/pacman)
 ├── doctor.sh               repair + health check, any machine
 ├── lib/install-common.sh   steps shared by both installers (not stowed)
-├── installAi.sh            agent plugins/skills + agent configs (web) — macOS + Linux
-├── installAiMobile.sh      installAi.sh + React Native, Expo, native and Maestro
-├── installAiGames.sh       Unity plugin + Unity MCP (optional, game machines only)
-├── agents/                 Claude/Codex base configs, shared rules, hooks, skills (merged/linked, not stowed)
 ├── .github/                CI workflow + check.sh (not stowed)
 ├── .zshenv                 sets ZDOTDIR=~/.config/zsh, sources it (only file at $HOME)
 └── .config/
@@ -371,9 +366,7 @@ Opt-outs set by this repo. Auto-updates stay on for Claude Code.
 | Where | What |
 |---|---|
 | `.config/zsh/.zshenv`, `.config/fish/conf.d/env.fish` | `DO_NOT_TRACK`, Claude Code `DISABLE_TELEMETRY` + `DISABLE_ERROR_REPORTING`, Vercel plugin, Caveman plugin, Next.js, Turborepo, Expo, Astro, Gatsby, Storybook, Homebrew analytics |
-| `agents/claude/settings.base.json` `env` | Same Claude/plugin opt-outs for agents started outside a shell (Conductor, IDE) |
 | `.config/herdr/config.toml` `[update]` | No background version/manifest checks to herdr.dev — update with `brew upgrade herdr` |
-| `agents/codex/config.base.toml`, `installAi.sh` | Codex `[analytics]` and `[feedback]` disabled; no startup update check (`check_for_update_on_startup = false`, Homebrew updates it) |
 
 Your prompts and code still go to the model provider; these switches only cut
 the extra usage tracking.
@@ -385,7 +378,6 @@ the extra usage tracking.
 ```bash
 cd ~/.dotfiles && git pull
 ./install.sh                         # installs herdr/agents, restows, removes tmux symlinks
-./installAi.sh                       # merges agent configs, telemetry off
 brew uninstall tmux sesh             # optional, no longer used
 fish -c 'fisher update'              # drops tmux.fish
 nvim --headless "+Lazy! clean" +qa   # drops vim-tmux-navigator
