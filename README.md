@@ -221,7 +221,7 @@ Not on Linux: Conductor (macOS app), Homebrew. Debian/Ubuntu's `batcat` and
 | Formatter | shfmt | Shell |
 | Debug | nvim-dap + js-debug-adapter | Node / Chrome debugging |
 | Tests | neotest + neotest-jest | Run Jest tests inline |
-| Theme | onedark (deep) | Catppuccin Mocha also installed; ghostty/herdr/yazi/fzf use Catppuccin |
+| Theme | Catppuccin Mocha | OneDark Deep fallback; ghostty/herdr/yazi/fzf use Catppuccin |
 
 ### Fish plugins — via [Fisher](https://github.com/jorgebucaran/fisher)
 
