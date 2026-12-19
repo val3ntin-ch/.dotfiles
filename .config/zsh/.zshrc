@@ -292,6 +292,11 @@ zvm_after_init() {
     local _fzf_base="/usr/share/doc/fzf"
   fi
   [[ -f "$_fzf_base/shell/key-bindings.zsh" ]] && source "$_fzf_base/shell/key-bindings.zsh"
+  # Herdr reserves Ctrl-T. Option-T in Ghostty sends Esc t.
+  if [[ "$HERDR_ENV" == 1 ]] && (( $+widgets[fzf-file-widget] )); then
+    bindkey -M viins '^[t' fzf-file-widget
+    bindkey -M vicmd '^[t' fzf-file-widget
+  fi
   [[ -f "$_fzf_base/shell/completion.zsh"   ]] && source "$_fzf_base/shell/completion.zsh"
 
   # ── history-substring-search bindings ───────────────────────────────────

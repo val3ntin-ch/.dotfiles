@@ -152,6 +152,14 @@ LazyVim uses `<Space>` as leader. Key prefixes:
 | `<leader>fb` | Buffers |
 | `<leader>e` | File explorer (neo-tree) |
 
+### Practice and TypeScript
+
+- Run `:Tutor` for the built-in tutorial. Use `Space e` to open Neo-tree, including ignored files.
+- In Herdr, use Option+t to pop the Neovim tag stack or to select a file in interactive Zsh. Ctrl+t remains the Herdr prefix.
+- For Node launches, install tsx or ts-node in the project. Local binaries take priority over PATH. Use React Native DevTools for Hermes.
+- Jest uses the nearest config or package.json with a jest field. With no config, it starts in the nearest package.
+- Inlay hints stay off while the init.lua crash guard is in place.
+
 ### Window / herdr pane navigation
 
 | Key | Action |
@@ -197,9 +205,11 @@ LazyVim uses `<Space>` as leader. Key prefixes:
     │   ├── keymaps.lua         custom keymaps
     │   └── autocmds.lua        custom autocommands
     └── plugins/
-        ├── webdev.lua          colorscheme (onedark deep; catppuccin installed) + JSX autotag + CSS/HTML/GraphQL/Emmet LSP + neotest-jest
-        ├── formatting.lua      prettierd instead of prettier
-        ├── dap.lua             Node/Chrome debug adapters + launch configs
+        ├── webdev.lua          JSX autotag + CSS/HTML/GraphQL/Emmet LSP
+        ├── themes.lua          Catppuccin Mocha with OneDark Deep fallback
+        ├── jest.lua            Jest config and working directory per test path
+        ├── formatting.lua      prettierd with prettier fallback
+        ├── dap.lua             TypeScript runtime for LazyVim JS debug adapters
         ├── blink.lua           <Tab> accepts completions (super-tab preset)
         └── neo-tree.lua        show dotfiles/gitignored files
 ```

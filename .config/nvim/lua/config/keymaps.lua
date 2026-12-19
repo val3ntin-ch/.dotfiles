@@ -14,3 +14,8 @@ for key, dir in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
     end
   end, { desc = "Go to " .. dir .. " window/pane" })
 end
+
+-- Herdr owns Ctrl-T. Keep the tag-stack action available.
+if vim.env.HERDR_ENV == "1" then
+  vim.keymap.set("n", "<M-t>", "<C-t>", { desc = "Pop tag stack" })
+end

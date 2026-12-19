@@ -1,80 +1,38 @@
-return {
-  -- Node/React/RN debugging (adapters + launch/attach configs). No official
-  -- LazyVim lang.typescript.dap extra exists — this is LazyVim's own
-  -- documented recipe from lazyvim.org/extras/lang/typescript, wired to
-  -- extend the base plugin dap.core already brings in.
-  {
-    "mfussenegger/nvim-dap",
-    opts = function()
-      local dap = require("dap")
-      for _, adapterType in ipairs({ "node", "chrome", "msedge" }) do
-        local pwaType = "pwa-" .. adapterType
-        if not dap.adapters[pwaType] then
-          dap.adapters[pwaType] = {
-            type = "server",
-            host = "localhost",
-            port = "${port}",
-            executable = {
-              command = "js-debug-adapter",
-              args = { "${port}" },
-            },
-          }
-        end
-        if not dap.adapters[adapterType] then
-          dap.adapters[adapterType] = function(cb, config)
-            local nativeAdapter = dap.adapters[pwaType]
-            config.type = pwaType
-            if type(nativeAdapter) == "function" then
-              nativeAdapter(cb, config)
-            else
-              cb(nativeAdapter)
-            end
-          end
-        end
+-- The LazyVim TypeScript extra registers the JS adapters and launch configs.
+local function runtime()
+  local runners = { "tsx", "ts-node" }
+  for dir in vim.fs.parents(vim.api.nvim_buf_get_name(0)) do
+    for _, name in ipairs(runners) do
+      local bin = vim.fs.joinpath(dir, "node_modules", ".bin", name)
+      if vim.fn.executable(bin) == 1 then
+        return bin
       end
-      local js_filetypes = { "typescript", "javascript", "typescriptreact", "javascriptreact" }
-      local vscode = require("dap.ext.vscode")
-      vscode.type_to_filetypes["node"] = js_filetypes
-      vscode.type_to_filetypes["pwa-node"] = js_filetypes
-      for _, language in ipairs(js_filetypes) do
-        if not dap.configurations[language] then
-          local runtimeExecutable = nil
-          if language:find("typescript") then
-            runtimeExecutable = vim.fn.executable("tsx") == 1 and "tsx" or "ts-node"
-          end
-          dap.configurations[language] = {
-            {
-              type = "pwa-node",
-              request = "launch",
-              name = "Launch file",
-              program = "${file}",
-              cwd = "${workspaceFolder}",
-              sourceMaps = true,
-              runtimeExecutable = runtimeExecutable,
-              skipFiles = { "<node_internals>/**", "node_modules/**" },
-              resolveSourceMapLocations = { "${workspaceFolder}/**", "!**/node_modules/**" },
-            },
-            {
-              type = "pwa-node",
-              request = "attach",
-              name = "Attach",
-              processId = require("dap.utils").pick_process,
-              cwd = "${workspaceFolder}",
-              sourceMaps = true,
-              runtimeExecutable = runtimeExecutable,
-              skipFiles = { "<node_internals>/**", "node_modules/**" },
-              resolveSourceMapLocations = { "${workspaceFolder}/**", "!**/node_modules/**" },
-            },
-          }
-        end
-      end
-    end,
-  },
+    end
+    if vim.uv.fs_stat(dir .. "/.git") then
+      break
+    end
+  end
+  for _, name in ipairs(runners) do
+    if vim.fn.executable(name) == 1 then
+      return vim.fn.exepath(name)
+    end
+  end
+  vim.notify("TypeScript launch requires tsx or ts-node in the project or PATH", vim.log.levels.WARN)
+  return require("dap").ABORT
+end
 
-  {
-    "mason-org/mason.nvim",
-    opts = function(_, opts)
-      vim.list_extend(opts.ensure_installed, { "js-debug-adapter" })
-    end,
-  },
+return {
+  "mfussenegger/nvim-dap",
+  opts = function()
+    local dap = require("dap")
+    for _, ft in ipairs({ "typescript", "typescriptreact" }) do
+      for _, cfg in ipairs(dap.configurations[ft] or {}) do
+        if cfg.type == "pwa-node" and cfg.name == "Launch file" then
+          cfg.runtimeExecutable = runtime
+        elseif cfg.type == "pwa-node" and cfg.name == "Attach" then
+          cfg.runtimeExecutable = nil
+        end
+      end
+    end
+  end,
 }
