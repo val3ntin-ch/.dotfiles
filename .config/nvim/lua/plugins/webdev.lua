@@ -13,49 +13,6 @@ return {
     },
   },
 
-  -- Catppuccin Mocha — matches ghostty, herdr, fish, yazi
-  {
-    "catppuccin/nvim",
-    name = "catppuccin",
-    priority = 1000,
-    opts = {
-      flavour = "mocha",
-      integrations = {
-        blink_cmp = true,
-        gitsigns = true,
-        mini = { enabled = true },
-        native_lsp = {
-          enabled = true,
-          underlines = {
-            errors = { "undercurl" },
-            hints = { "undercurl" },
-            warnings = { "undercurl" },
-            information = { "undercurl" },
-          },
-        },
-        treesitter = true,
-        which_key = true,
-      },
-    },
-  },
-  {
-    "navarasu/onedark.nvim",
-    priority = 1000,
-    opts = { style = "deep" },
-  },
-
-  {
-    "LazyVim/LazyVim",
-    opts = {
-      colorscheme = "onedark",
-      -- off by default: neovim core has an unfixed crash where a stale
-      -- inlay-hint column (from a semantic-tokens refresh racing a buffer
-      -- edit) throws "Invalid 'col': out of range" (nvim/neovim#39772),
-      -- reproduced on stable 0.12.5. Toggle on with <leader>uh when wanted.
-      inlay_hints = { enabled = false },
-    },
-  },
-
   -- auto-close and auto-rename JSX/HTML tags
   {
     "windwp/nvim-ts-autotag",
@@ -79,6 +36,8 @@ return {
   {
     "neovim/nvim-lspconfig",
     opts = {
+      -- Keep this aligned with the crash guard in init.lua.
+      inlay_hints = { enabled = false },
       servers = {
         cssls = {},
         html = {},
@@ -109,40 +68,6 @@ return {
             },
           },
         },
-      },
-    },
-  },
-
-  -- Jest adapter for neotest (test.core extra provides the framework)
-  {
-    "nvim-neotest/neotest",
-    dependencies = { "nvim-neotest/neotest-jest" },
-    opts = {
-      adapters = {
-        ["neotest-jest"] = (function()
-          -- monorepo package root (packages/<name>/) for the current file,
-          -- or nil outside that layout. cwd() MUST use this too — npx jest
-          -- run from the monorepo root instead of the package dir throws
-          -- "cannot read package.json" whenever root has none of its own.
-          local function package_root(file)
-            if string.find(file, "/packages/") then
-              return string.match(file, "(.-/[^/]+/)src")
-            end
-            return nil
-          end
-          return {
-            jestCommand = "npx jest",
-            jestConfigFile = function()
-              local root = package_root(vim.fn.expand("%:p"))
-              return (root or (vim.fn.getcwd() .. "/")) .. "jest.config.ts"
-            end,
-            env = { CI = true },
-            cwd = function()
-              local root = package_root(vim.fn.expand("%:p"))
-              return root or vim.fn.getcwd()
-            end,
-          }
-        end)(),
       },
     },
   },
