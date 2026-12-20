@@ -44,6 +44,28 @@ command = "yazi"
 width = "90%"
 height = "90%"
 
+# Ctrl+h/j/k/l: move between panes; inside nvim the key goes to nvim first
+# (see nvim/lua/config/keymaps.lua for the other direction).
+[[keys.command]]
+key = "ctrl+h"
+type = "shell"
+command = "~/.dotfiles/.config/herdr/nav.sh h"
+
+[[keys.command]]
+key = "ctrl+j"
+type = "shell"
+command = "~/.dotfiles/.config/herdr/nav.sh j"
+
+[[keys.command]]
+key = "ctrl+k"
+type = "shell"
+command = "~/.dotfiles/.config/herdr/nav.sh k"
+
+[[keys.command]]
+key = "ctrl+l"
+type = "shell"
+command = "~/.dotfiles/.config/herdr/nav.sh l"
+
 [worktrees]
 directory = "~/.herdr/worktrees"
 
