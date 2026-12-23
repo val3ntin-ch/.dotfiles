@@ -29,4 +29,4 @@ if command -v rbenv &>/dev/null; then
 fi
 
 # fnm — Node version manager (also in .zshrc for interactive shells)
-command -v fnm &>/dev/null && eval "$(fnm env --use-on-cd)"
+command -v fnm &>/dev/null && eval "$(fnm env --shell zsh --use-on-cd)"

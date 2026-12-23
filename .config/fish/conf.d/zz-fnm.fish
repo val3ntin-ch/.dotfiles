@@ -3,5 +3,5 @@
 # zz- prefix: conf.d loads alphabetically; must run AFTER path.fish or the
 # homebrew node ends up ahead of fnm's multishell path and shadows it.
 if command -q fnm
-    fnm env --use-on-cd | source
+    fnm env --shell fish --use-on-cd | source
 end
