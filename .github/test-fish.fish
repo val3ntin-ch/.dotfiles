@@ -20,10 +20,15 @@ function fzf
     cat
 end
 function eza
+    echo listed > listed
     return 0
 end
 function verify --inherit-variable root
     set -l here (pwd -P)
+    if cl missing-directory 2>/dev/null
+        return 1
+    end
+    test ! -e listed; and test (pwd -P) = "$here"; or return 1
     cl; or return 1
     test (pwd -P) = "$here"; or return 1
     fcd; or return 1
@@ -55,11 +60,31 @@ function verify --inherit-variable root
     end
     test (cat .env) = first; or return 1
     echo hello > "source file"
-    chmod 600 "source file"; or return 1
+    chmod 644 "source file"; or return 1
     umask 022
+    set -l previous (umask)
     mkenv "source file" "my env"; or return 1
     python3 -I -c 'import os, stat; assert stat.S_IMODE(os.stat("my env").st_mode) == 0o600'; or return 1
+    test (umask) = "$previous"; or return 1
     test (cat "my env") = hello; or return 1
+    # Force a collision after the pre-check, then a short write before publication.
+    set -lx REAL_PYTHON (command -s python3)
+    printf '%s\n' '#!/bin/sh' 'if [ "$5" = collision ]; then echo keep > collision; fi' 'exec "$REAL_PYTHON" "$@"' > "$here/python3"
+    chmod +x "$here/python3"; or return 1
+    if mkenv .env.example collision 2>/dev/null
+        return 1
+    end
+    test (cat collision) = keep; or return 1
+    rm "$here/python3"
+    set -l code (string collect < "$root/.config/fish/functions/mkenv.fish")
+    set code (string replace 'shutil.copyfileobj(source, target)' 'target.write(b"partial"); raise OSError("fixture")' -- "$code")
+    printf '%s\n' "$code" > fault.fish
+    if fish --no-config -c 'source fault.fish; mkenv .env.example retry' 2>/dev/null
+        return 1
+    end
+    test ! -e retry; or return 1
+    test (count .mkenv-*) -eq 0; or return 1
+    mkenv .env.example retry; or return 1
     # Race two independent creators. Exactly one may claim success.
     for i in 1 2
         fish --no-config -c 'source "$argv[1]"; mkenv .env.example raced' "$root/.config/fish/functions/mkenv.fish" > "log$i" &

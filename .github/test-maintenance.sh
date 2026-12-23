@@ -93,14 +93,15 @@ set -eu
 test -z "${GITHUB_TOKEN+x}" || exit 1
 case "$*" in *fixture-value*) exit 1;; esac
 if [ "$EXPECT_AUTH" = yes ]; then
-  test "$2" = -H && test "$3" = @- || exit 1
+  test "$3" = -H && test "$4" = @- || exit 1
   read -r line
   test "$line" = "Authorization: Bearer fixture-value" || exit 1
 else
-  test "$#" = 2 || exit 1
+  test "$#" = 5 || exit 1
 fi
 echo ok > "$HOME/request"
 echo '{"assets":[]}'
+echo "${HTTP_STATUS:-200}"
 STUB
 chmod +x "$tmp/bin/curl"
 for mode in yes no; do
@@ -113,6 +114,9 @@ for mode in yes no; do
     bash -c 'test -z "${GITHUB_TOKEN+x}"'
     if gh_fetch owner/repo test "$tmp/out" 2>/dev/null; then exit 1; fi
     grep -qx ok "$HOME/request"
+    export HTTP_STATUS=301
+    if gh_fetch owner/repo test "$tmp/out" 2>"$tmp/error"; then exit 1; fi
+    grep -q 'GitHub API redirect' "$tmp/error"
   )
 done
 
@@ -131,22 +135,41 @@ STUB
 chmod +x "$tmp/bin/fixture-completion"
 for CASE in fail empty invalid mktemp mv valid; do
   export CASE
-  rm -f "$cache.failed" "$HOME/calls"
+  rm -f "$cache.failed" "$HOME/calls" "$HOME/stub-calls"
   echo 'export DOT_COMPLETION=good' > "$cache"
   touch -t 200101010101 "$cache"
   expected=good
   if [[ $CASE == valid ]]; then expected=new; fi
   if [[ $CASE == mktemp || $CASE == mv ]]; then
-    printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/$CASE"
+    printf '#!/bin/sh\necho call >> "$HOME/stub-calls"\nexit 1\n' > "$tmp/bin/$CASE"
     chmod +x "$tmp/bin/$CASE"
   fi
   for _ in 1 2; do
     zsh -fc 'source "$1"; _cache_completion fixture-completion; [[ $DOT_COMPLETION == "$2" ]]' -- "$tmp/cache.zsh" "$expected"
   done
   if [[ $CASE != mktemp ]]; then [[ $(grep -c call "$HOME/calls") == 1 ]]; fi
-  if [[ $CASE == mktemp || $CASE == mv ]]; then rm -f "$tmp/bin/$CASE"; fi
+  if [[ $CASE == mktemp || $CASE == mv ]]; then
+    [[ $(grep -c call "$HOME/stub-calls") == 1 ]]
+    rm -f "$tmp/bin/$CASE"
+  fi
   grep -qx "export DOT_COMPLETION=$expected" "$cache"
   if compgen -G "$cache.????????" >/dev/null; then exit 1; fi
+done
+# Exercise both ways to leave cooldown without sleeping.
+export CASE=valid
+for reason in expired upgraded; do
+  echo 'export DOT_COMPLETION=good' > "$cache"
+  touch -t 200101010101 "$cache"
+  touch "$cache.failed"
+  if [[ $reason == expired ]]; then
+    touch -t 200201010101 "$tmp/bin/fixture-completion"
+    touch -t 200301010101 "$cache.failed"
+  else
+    touch -t 203701010101 "$tmp/bin/fixture-completion"
+  fi
+  rm -f "$HOME/calls"
+  zsh -fc 'source "$1"; _cache_completion fixture-completion; [[ $DOT_COMPLETION == new ]]' -- "$tmp/cache.zsh"
+  [[ ! -e $cache.failed && $(grep -c call "$HOME/calls") == 1 ]]
 done
 git check-ignore -q --no-index .env.production
 if git check-ignore -q --no-index .env.example; then exit 1; fi

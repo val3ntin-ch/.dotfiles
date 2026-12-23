@@ -11,8 +11,19 @@ function mkenv -d "Create .env from .env.example"
         echo "$dst already exists, not overwriting"
         return 1
     end
-    # Exclusive creation also rejects destinations added after the check.
-    # Restrict the new file from creation without changing the caller's umask.
-    command fish --no-config -c 'umask 077; and command cat < "$argv[1]" >? "$argv[2]"' -- "$src" "$dst"; or return 1
+    # Stage beside the destination, then publish atomically without overwriting.
+    command python3 -I -c '
+import os, shutil, sys, tempfile
+src, dst = sys.argv[1:]
+try:
+    with open(src, "rb") as source:
+        with tempfile.NamedTemporaryFile(dir=os.path.dirname(dst) or ".", prefix=".mkenv-") as target:
+            shutil.copyfileobj(source, target)
+            target.flush()
+            os.fsync(target.fileno())
+            os.link(target.name, dst)
+except OSError as exc:
+    sys.exit(f"mkenv: {exc}")
+' "$src" "$dst"; or return 1
     echo "created $dst from $src"
 end

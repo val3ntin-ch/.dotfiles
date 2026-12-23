@@ -9,6 +9,8 @@
 #   DESKTOP=auto|1|0            Ghostty + Nerd Fonts; auto = only with a GUI session
 set -euo pipefail
 # Keep the token available to gh_fetch without exporting it to package installers.
+# This stops normal inheritance only. A same-user process may still read
+# the initial environment. Never pass a personal token to upstream installers.
 export -n GITHUB_TOKEN
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -87,8 +89,17 @@ gh_fetch() {
     header="Authorization: Bearer $GITHUB_TOKEN"
     auth=(-H @-)
   fi
-  meta="$(curl -fsS ${auth[@]+"${auth[@]}"} <<<"$header" "https://api.github.com/repos/$repo/releases/latest" \
-    | jq -c --arg re "$pattern" '[.assets[] | select(.name | test($re; "i"))][0] // empty')"
+  local response status
+  response="$(curl -q -fsS ${auth[@]+"${auth[@]}"} -w '\n%{http_code}' <<<"$header" \
+    "https://api.github.com/repos/$repo/releases/latest")" || return 1
+  status="${response##*$'\n'}"
+  case "$status" in
+    200) ;;
+    3??) echo "GitHub API redirect for $repo ($status). Check the upstream repository name." >&2; return 1 ;;
+    *) echo "Release lookup failed for $repo ($status)" >&2; return 1 ;;
+  esac
+  meta="$(jq -c --arg re "$pattern" '[.assets[] | select(.name | test($re; "i"))][0] // empty' \
+    <<<"${response%$'\n'*}")" || return 1
   [[ -n "$meta" ]] || { echo "  no release asset of $repo matches $pattern" >&2; return 1; }
   url="$(jq -r .browser_download_url <<<"$meta")"
   digest="$(jq -r '.digest // empty' <<<"$meta")"
