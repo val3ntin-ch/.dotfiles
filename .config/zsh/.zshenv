@@ -43,6 +43,19 @@ if [[ "$(uname)" == "Darwin" ]]; then
   fi
   if [[ -n "$HOMEBREW_PREFIX" ]]; then
     export PATH="$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin:$PATH"
+
+    # Long-lived terminals can pass down a Cellar path removed by brew upgrade.
+    # Use Homebrew's stable symlink before compinit and Antidote load.
+    if [[ -r "$HOMEBREW_PREFIX/opt/zsh/share/zsh/functions/is-at-least" ]]; then
+      () {
+        local i
+        for (( i = 1; i <= ${#fpath}; ++i )); do
+          if [[ $fpath[i] == "$HOMEBREW_PREFIX"/Cellar/zsh/*/share/zsh/functions ]]; then
+            fpath[i]="$HOMEBREW_PREFIX/opt/zsh/share/zsh/functions"
+          fi
+        done
+      }
+    fi
   fi
   export HOMEBREW_NO_ANALYTICS=1
   export HOMEBREW_NO_AUTO_UPDATE=1                # update on your terms
