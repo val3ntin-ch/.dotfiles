@@ -87,7 +87,7 @@ gh_fetch() {
     header="Authorization: Bearer $GITHUB_TOKEN"
     auth=(-H @-)
   fi
-  meta="$(curl -fsS "${auth[@]}" <<<"$header" "https://api.github.com/repos/$repo/releases/latest" \
+  meta="$(curl -fsS ${auth[@]+"${auth[@]}"} <<<"$header" "https://api.github.com/repos/$repo/releases/latest" \
     | jq -c --arg re "$pattern" '[.assets[] | select(.name | test($re; "i"))][0] // empty')"
   [[ -n "$meta" ]] || { echo "  no release asset of $repo matches $pattern" >&2; return 1; }
   url="$(jq -r .browser_download_url <<<"$meta")"

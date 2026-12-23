@@ -12,6 +12,7 @@ function mkenv -d "Create .env from .env.example"
         return 1
     end
     # Exclusive creation also rejects destinations added after the check.
-    command cat < "$src" >? "$dst"; or return 1
+    # Restrict the new file from creation without changing the caller's umask.
+    command fish --no-config -c 'umask 077; and command cat < "$argv[1]" >? "$argv[2]"' -- "$src" "$dst"; or return 1
     echo "created $dst from $src"
 end

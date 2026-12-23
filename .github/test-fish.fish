@@ -55,7 +55,10 @@ function verify --inherit-variable root
     end
     test (cat .env) = first; or return 1
     echo hello > "source file"
+    chmod 600 "source file"; or return 1
+    umask 022
     mkenv "source file" "my env"; or return 1
+    python3 -I -c 'import os, stat; assert stat.S_IMODE(os.stat("my env").st_mode) == 0o600'; or return 1
     test (cat "my env") = hello; or return 1
     # Race two independent creators. Exactly one may claim success.
     for i in 1 2
