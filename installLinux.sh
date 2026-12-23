@@ -8,6 +8,8 @@
 #   LOGIN_SHELL=zsh|fish|none   default zsh (none = don't chsh, e.g. containers)
 #   DESKTOP=auto|1|0            Ghostty + Nerd Fonts; auto = only with a GUI session
 set -euo pipefail
+# Keep the token available to gh_fetch without exporting it to package installers.
+export -n GITHUB_TOKEN
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/install-common.sh

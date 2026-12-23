@@ -51,7 +51,6 @@ jobs:
     env:
       LOGIN_SHELL: none
       DESKTOP: "0"
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       # git must exist before checkout, or the action downloads a tarball with
       # no .git — the installer stows from `git ls-files` (a real clone has it)
@@ -71,9 +70,13 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Install (first run)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash ./installLinux.sh
 
       - name: Install (rerun)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash ./installLinux.sh
 
       - name: Verify

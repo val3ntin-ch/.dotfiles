@@ -21,12 +21,17 @@
 _cache_completion() {
   local tool="$1"; shift
   local cache="$XDG_CACHE_HOME/zsh/${tool}-completion.zsh"
-  local bin
+  local bin tmp
   bin="$(command -v "$tool" 2>/dev/null)" || return 0   # tool not installed: skip silently
 
   # Regenerate if: cache doesn't exist OR binary is newer than cache
   if [[ ! -f "$cache" || "$bin" -nt "$cache" ]]; then
-    "$tool" "$@" > "$cache" 2>/dev/null
+    tmp=$(mktemp "$cache.XXXXXXXX") || return 1
+    if "$tool" "$@" > "$tmp" 2>/dev/null && [[ -s "$tmp" ]] && zsh -fn "$tmp" 2>/dev/null; then
+      command mv -f "$tmp" "$cache" || { command rm -f "$tmp"; return 1; }
+    else
+      command rm -f "$tmp"
+    fi
   fi
 
   [[ -f "$cache" && -s "$cache" ]] && source "$cache"

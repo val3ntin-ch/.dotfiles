@@ -73,3 +73,17 @@ zsh -f .github/test-dotenv.zsh "$tmp"
 grep -qx 'pkg upgrade' "$HOME/yazi-call"
 nvim --headless -u NONE -i NONE -n -l .github/test-web-root.lua
 echo 'Maintenance checks passed'
+
+# A failed or invalid generator must never replace a good completion.
+cat > "$tmp/bin/fixture-completion" <<'STUB'
+#!/bin/sh
+echo 'export DOT_COMPLETION=broken'
+exit 1
+STUB
+chmod +x "$tmp/bin/fixture-completion"
+echo 'export DOT_COMPLETION=good' > "$XDG_CACHE_HOME/zsh/fixture-completion-completion.zsh"
+touch -t 200101010101 "$XDG_CACHE_HOME/zsh/fixture-completion-completion.zsh"
+sed -n '/^_cache_completion() {/,/^}/p' .config/zsh/conf.d/completions.zsh > "$tmp/cache.zsh"
+zsh -fc 'source "$1"; _cache_completion fixture-completion; [[ $DOT_COMPLETION == good ]]' -- "$tmp/cache.zsh"
+git check-ignore -q --no-index .env.production
+if git check-ignore -q --no-index .env.example; then exit 1; fi
