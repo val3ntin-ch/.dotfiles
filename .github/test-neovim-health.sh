@@ -22,6 +22,15 @@ ln -s "$tmp/other" "$core"
 cleanup_empty_nvim_pack
 [[ -L "$core" && -d "$tmp/other/opt" ]]
 
+mv "$XDG_DATA_HOME/nvim" "$tmp/saved"
+mkdir -p "$tmp/external/site/pack/core/opt"
+ln -s "$tmp/external" "$XDG_DATA_HOME/nvim"
+cleanup_empty_nvim_pack
+[[ -d "$tmp/external/site/pack/core/opt" ]]
+mkdir -p "$XDG_DATA_HOME/custom/site/pack/core/opt"
+NVIM_APPNAME=custom cleanup_empty_nvim_pack
+[[ -d "$XDG_DATA_HOME/custom/site/pack/core/opt" ]]
+
 check_limit() (
   local soft=$1 hard=$2 expected=$3 result
   ulimit -Sn "$soft"
@@ -42,10 +51,12 @@ fi
 
 # Exercise provider selection even on CI runners without Neovim.
 lua - <<'LUA'
-local active, fallback = "", false
+local active, fallback, node = "", false, true
 vim = { env = { FNM_DIR = "/fnm" }, fn = {
   exepath = function() return active end,
+  stdpath = function() return "/config" end,
   executable = function(path)
+    if path == "node" then return node and 1 or 0 end
     return (path == "/node-host" or (fallback and path == "/fnm/aliases/lts-latest/bin/neovim-node-host")) and 1 or 0
   end,
 } }
@@ -60,6 +71,14 @@ assert(select_host() == "/fnm/aliases/lts-latest/bin/neovim-node-host")
 active = "/node-host"
 assert(select_host() == active)
 assert(select_host("/custom") == "/custom")
-assert(dofile(".config/nvim/lua/plugins/images.lua")[1].opts.image.enabled)
+node = false
+assert(select_host() == nil)
+assert(select_host("/custom") == "/custom")
+local image = dofile(".config/nvim/lua/plugins/images.lua")[1].opts.image
+assert(image.enabled)
+assert(image.resolve("", "assets/logo.png") == nil)
+for _, url in ipairs({ "http://example.org/a", "HTTPS://example.org/b" }) do
+  assert(image.resolve("", url) == "/config/remote-image.svg")
+end
 LUA
 echo "Neovim environment checks passed"

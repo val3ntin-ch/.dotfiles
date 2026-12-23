@@ -203,7 +203,7 @@ Not on Linux: Conductor (macOS app), Homebrew. Debian/Ubuntu's `batcat` and
 
 ### Neovim — via [LazyVim](https://lazyvim.org) + [Mason](https://github.com/mason-org/mason.nvim)
 
-Open Mason with `:Mason` or `Space c m`. Snacks handles inline images while Neo-tree remains the file explorer.
+Open Mason with `:Mason` or `Space c m`. Snacks shows local images inline and substitutes a local placeholder for HTTP(S) image links in documents. Neo-tree remains the file explorer.
 Interactive Zsh and Fish raise low file limits toward 8192 without changing the hard limit.
 Neovim looks for `neovim-node-host` on PATH, then under FNM’s LTS alias.
 Use `./doctor.sh` to remove empty native package directories. Populated directories are preserved.

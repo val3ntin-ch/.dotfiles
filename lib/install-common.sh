@@ -150,7 +150,11 @@ next_steps() {
 
 # lazy.nvim warns even when native vim.pack left only empty directories.
 cleanup_empty_nvim_pack() {
-  local site="${XDG_DATA_HOME:-$HOME/.local/share}/${NVIM_APPNAME:-nvim}/site"
+  # This repo manages only the default profile, never a custom app's tree.
+  [[ ${NVIM_APPNAME:-nvim} == nvim ]] || return 0
+  local data="${XDG_DATA_HOME:-$HOME/.local/share}/nvim"
+  [[ ! -L "$data" ]] || return 0
+  local site="$data/site"
   local core="$site/pack/core"
   [[ ! -L "$site" && ! -L "$site/pack" && ! -L "$core" ]] || return 0
   rmdir "$core/opt" 2>/dev/null || true

@@ -11,7 +11,7 @@ vim.env.COLORTERM = "truecolor"
 
 -- FNM installs global packages per Node version. Prefer the active host,
 -- then try the LTS alias when the project's Node has no global provider.
-if not vim.g.node_host_prog then
+if not vim.g.node_host_prog and vim.fn.executable("node") == 1 then
   local host = vim.fn.exepath("neovim-node-host")
   if host == "" then
     local fnm = vim.env.FNM_DIR or (vim.fs.dirname(vim.fn.stdpath("data")) .. "/fnm")

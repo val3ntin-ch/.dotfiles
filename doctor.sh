@@ -104,12 +104,14 @@ if [[ $soft == unlimited ]] || (( soft >= 8192 )); then
 else
   note "open files limit $soft (hard $(ulimit -Hn)); restart the shell after updating"
 fi
-if have neovim-node-host || [[ -x "${FNM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/fnm}/aliases/lts-latest/bin/neovim-node-host" ]]; then
+if ! have node; then
+  note "Neovim Node provider requires node on PATH"
+elif have neovim-node-host || [[ -x "${FNM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/fnm}/aliases/lts-latest/bin/neovim-node-host" ]]; then
   ok "Neovim Node host available"
 else
   note "optional Neovim Node host missing — npm install -g neovim"
 fi
-if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/${NVIM_APPNAME:-nvim}/site/pack/core" ]]; then
+if [[ ${NVIM_APPNAME:-nvim} == nvim && -d "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/pack/core" ]]; then
   note "native Neovim package directory present; repair only removes empty directories"
 fi
 if [[ $OS == Darwin ]]; then
