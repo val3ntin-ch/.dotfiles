@@ -31,6 +31,34 @@ grep -q 'ya pkg upgrade' "$LOG"
 for phase in lazy treesitter mason; do grep -q "^nvim .* $phase$" "$LOG"; done
 grep -q 'doctor.sh --check' "$LOG"
 cmp "$XDG_STATE_HOME"/dotfiles/backup.*/nvim/file "$XDG_CONFIG_HOME/nvim/file"
+# Restore the latest usable native version and both personal skill links.
+versions="$XDG_DATA_HOME/claude/versions"
+launcher="$HOME/.local/bin/claude"
+skill="$HOME/v-dev/agents/skills/dual-review"
+mkdir -p "$versions" "$skill" "$HOME/.agents/skills"
+ln -s "$tmp/removed" "$HOME/.agents/skills/dual-review"
+for version in 2.1.9 2.1.10; do cp "$tmp/bin/stub" "$versions/$version"; done
+printf '#!/bin/sh\nexit 1\n' > "$versions/2.1.11"
+chmod +x "$versions/2.1.11"
+rm "$tmp/bin/claude"
+export PATH="$tmp/bin:/usr/bin:/bin"
+: > "$LOG"
+./update.sh --dry-run > "$tmp/preview"
+[[ ! -e "$launcher" && ! -s "$LOG" && ! -e "$HOME/.claude/skills/dual-review" ]]
+grep -q "claude update" "$tmp/preview"
+[[ $(readlink "$HOME/.agents/skills/dual-review") == "$tmp/removed" ]]
+./update.sh > "$tmp/result"
+[[ $(readlink "$launcher") == "$versions/2.1.10" ]]
+grep -q '^claude update' "$LOG"
+for client in .claude .agents; do
+  [[ $(readlink "$HOME/$client/skills/dual-review") == "$skill" ]]
+done
+rm "$launcher" "$HOME/.agents/skills/dual-review"
+ln -s "$tmp/removed" "$launcher"
+mkdir "$HOME/.agents/skills/dual-review"
+./update.sh > "$tmp/result"
+[[ $(readlink "$launcher") == "$versions/2.1.10" ]]
+[[ ! -L "$HOME/.agents/skills/dual-review" && ! -e "$HOME/.agents/skills/dual-review/dual-review" ]]
 : > "$LOG"
 if FAIL_PHASE=lazy ./update.sh > "$tmp/result" 2>&1; then exit 1; fi
 if grep -q ' mason$' "$LOG"; then exit 1; fi

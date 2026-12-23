@@ -15,18 +15,18 @@ hash = "7a56c8db733207efcf64d1fe6061c33b"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:chmod"
-rev = "6229767"
+rev = "67cefda"
 hash = "87472b05a8c420100f6a2b9cde1e7746"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:diff"
-rev = "6229767"
+rev = "67cefda"
 hash = "14558d2829c0aa05e99c57de8f74d199"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:mime-ext"
-rev = "6229767"
-hash = "7d3b7f99e600fd7e77ebc5eb8423a897"
+rev = "67cefda"
+hash = "606a2b2f306ad947de3fc805ad9ecee3"
 
 [flavor]
 deps = []
