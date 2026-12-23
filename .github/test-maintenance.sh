@@ -272,12 +272,24 @@ for reason in expired upgraded; do
   zsh -fc 'source "$1"; _cache_completion fixture-completion; [[ $DOT_COMPLETION == new ]]' -- "$tmp/cache.zsh"
   [[ ! -e $cache.failed && $(grep -c call "$HOME/calls") == 1 ]]
 done
-for path in .env .env.mkenv-temp .env.local .env.production nested/.env.production; do
-  git check-ignore -q --no-index "$path"
-done
-for path in .env.template .env.example nested/.env.example nested/.env.template; do
-  if git check-ignore -q --no-index "$path"; then exit 1; fi
-done
+# Isolate this rule from user excludes, nested ignores and .git/info/exclude.
+(
+  git init --quiet --template= "$tmp/ignore-test"
+  cp .gitignore "$tmp/ignore-test/"
+  cd "$tmp/ignore-test"
+  ignored() { git -c core.excludesFile=/dev/null check-ignore -q --no-index -- "$1"; }
+  visible() { local rc=0; ignored "$1" || rc=$?; [[ $rc == 1 ]]; }
+  for path in .env .env.mkenv-temp .env.local .env.production nested/.env.production; do
+    ignored "$path"
+  done
+  for path in .env.template .env.example nested/.env.example nested/.env.template; do
+    visible "$path"
+  done
+  grep -Fvx '**/.env.*' .gitignore > reduced
+  mv reduced .gitignore
+  visible .env.production
+  visible .env.mkenv-temp
+)
 
 # A refused or corrupt bootstrap must never reach Fish, even with a preinstalled fisher.
 (

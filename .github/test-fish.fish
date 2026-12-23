@@ -8,7 +8,7 @@ cd "$fixture"; or exit 1
 function git
     test (count $argv) -eq 4; or return 1
     test "$argv[1]" = clone; and test "$argv[2]" = --; or return 1
-    contains -- "$argv[3]" https://github.com/org/project.git https://github.com/org/project.git/ git@host:project.git git@host:org/project.git; or return 1
+    contains -- "$argv[3]" https://github.com/org/project.git https://github.com/org/project.git/ git@host:project.git git@host:org/project.git 'git@[::1]:project.git'; or return 1
     mkdir -- "$argv[4]"
 end
 # Reproduce the interactive alias. Machine-readable paths must bypass it.
@@ -74,7 +74,7 @@ function verify --inherit-variable root
     test (pwd -P) = "$here/project"; or return 1
     cd ..; or return 1
     rmdir project; or return 1
-    for remote in git@host:project.git git@host:org/project.git
+    for remote in git@host:project.git git@host:org/project.git 'git@[::1]:project.git'
         gclone "$remote"; or return 1
         test (pwd -P) = "$here/project"; or return 1
         cd ..; or return 1
