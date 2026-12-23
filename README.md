@@ -284,6 +284,34 @@ exec zsh          # or: exec fish — restart shell to pick up changes
 Configs are symlinks, so `git pull` updates them in place — no re-stow needed
 unless files were added/moved. Herdr: `Ctrl+t r` reloads the config.
 
+**Upgrade the existing macOS development environment:**
+
+Close editors and save work first. Run from this checkout:
+
+```bash
+./update.sh --dry-run   # print the plan and inspect config status
+./update.sh             # run upgrades, then doctor.sh --check
+git status --short      # review lockfile changes before committing
+```
+
+This updates **all installed Homebrew formulae and casks** (including
+self-updating apps via `--greedy`, subject to Homebrew pins), native Claude
+Code if installed, the latest fnm Node LTS and its global Neovim provider
+and tree-sitter CLI, Antidote, Fisher, Yazi packages, lazy.nvim plugins,
+Tree-sitter parsers and installed Mason packages. Neovim updates use the
+versions allowed by your plugin configuration and Mason registry.
+Restart your shell and editor afterwards. Existing project Node selections,
+app dependencies, macOS, Xcode and Git branches are outside this command.
+
+Before upgrading, the script copies the active Fish, Yazi and Neovim configs
+to a private directory under `$XDG_STATE_HOME/dotfiles` (defaults to
+`~/.local/state/dotfiles`). This is a config backup, not a package rollback.
+If a config directory has Git edits, review and commit or save them before
+retrying that step. The script never runs Yazi with `--discard`.
+A skipped or failed step produces a nonzero exit and a summary. If a
+forced shutdown leaves an `updating` directory, check no other updater
+is running before removing the empty directory with `rmdir`.
+
 **Something not working (hdev, shells, a tool)? Run the doctor:**
 
 ```bash
