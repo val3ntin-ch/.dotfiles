@@ -51,6 +51,8 @@ brew install \
   fish zsh starship antidote neovim git gh lazygit git-delta \
   stow vivid ouch bat eza fnm pnpm yarn go pyenv rbenv \
   tree-sitter watchman node tectonic mermaid-cli
+step "Mermaid rendering browser"
+mermaid_browser
 # `install` is a no-op on a machine that already has an older neovim — force
 # it current every run. Real motivation: hit a neovim-core inlay-hint crash
 # (nvim/neovim#39772, fixed upstream) that only reproduced on a stale 0.12.5;

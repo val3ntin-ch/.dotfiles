@@ -82,6 +82,9 @@ repair_personal_skills "$dry"
 
 run "Homebrew metadata" brew update
 run "Installed Homebrew formulae and casks" brew upgrade --greedy
+if command -v mmdc >/dev/null; then
+  run "Mermaid rendering browser" mermaid_browser
+fi
 if "$planned" || command -v claude >/dev/null; then
   run "Claude Code" claude update
 else

@@ -70,7 +70,7 @@ if ((!CHECK_ONLY)); then
   # 6. Restore pinned Yazi plugins. Only update.sh should advance revisions here.
   if have ya; then
     (cd "$HOME/.config/yazi" && limit 120 ya pkg install) && ok "yazi plugins synced" \
-      || note "yazi sync failed — see output above; retry: cd ~/.config/yazi && ya pkg install"
+      || note "Yazi sync failed. For a modified plugin or hash mismatch, move the affected plugin outside plugins/ before retrying ya pkg install. See README.md under Yazi recovery."
   fi
 
   # 7. herdr: agent hooks + reload config into a running server

@@ -108,6 +108,18 @@ node_lts() {
   npm install -g --allow-scripts=tree-sitter-cli,pnpm,yarn neovim tree-sitter-cli "$@"
 }
 
+# Use the Puppeteer shipped with Homebrew's mmdc so the browser revision matches.
+mermaid_browser() {
+  local prefix cli
+  prefix="$(brew --prefix mermaid-cli)" || return 1
+  cli="$prefix/libexec/lib/node_modules/@mermaid-js/mermaid-cli/node_modules/.bin/puppeteer"
+  if [[ ! -x "$cli" ]]; then
+    echo "Missing bundled Puppeteer at $cli. Check the mermaid-cli Homebrew installation." >&2
+    return 1
+  fi
+  "$cli" browsers install chrome-headless-shell
+}
+
 yazi_plugins() {
   step "Yazi plugins"
   # `upgrade` (not `install`) so pinned plugin revs in package.toml always sync to

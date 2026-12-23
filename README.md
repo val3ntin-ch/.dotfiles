@@ -327,6 +327,34 @@ the herdr config. Then it checks every tool, that herdr supports what `hdev`
 uses, fresh login shells, `hdev` in fish and zsh, git identity and `gh` auth —
 every ✗ comes with its fix. Afterwards restart open shells: `exec $SHELL`.
 
+### Yazi recovery
+
+If `ya pkg install` reports modified contents, a hash mismatch or a missing `main.lua`,
+move only the damaged plugin out of the installation directory. For example,
+if the error names `git.yazi`, run the following (substitute the actual plugin
+name). A network error alone does not call for moving any files.
+
+```bash
+cd ~/.config/yazi &&
+backup=$(mktemp -d) &&
+mv plugins/git.yazi "$backup/" &&
+printf 'Backup saved in %s\n' "$backup" &&
+ya pkg install
+```
+
+This restores the revision pinned in `package.toml` without discarding local
+edits. Compare the backup with the restored plugin before removing it.
+
+### Mermaid rendering on macOS
+
+The installer and updater use Homebrew's Mermaid CLI and its bundled Puppeteer
+to install the matching Chrome Headless Shell in the user browser cache.
+The first run and browser revision changes require a download. To check rendering:
+
+```bash
+printf 'graph TD\n  A --> B\n' | mmdc -i - -o "$(mktemp -d)/diagram.svg"
+```
+
 **Re-stow after adding or moving dotfiles:**
 
 ```bash
