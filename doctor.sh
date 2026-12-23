@@ -49,6 +49,8 @@ if ((!CHECK_ONLY)); then
   if stow_dotfiles >/dev/null; then ok "dotfiles re-stowed"
   else bad "stow failed (a real file blocks a link?)" "cd ~/.dotfiles && stow --target=\$HOME --restow . — read the conflict, move that file aside, rerun"; fi
 
+  repair_personal_skills || note "Could not restore personal skill links; see agent checks below"
+
   # 4. regenerate shell caches — rebuilt automatically on next shell start
   rm -f "$HOME/.cache/zsh/"zcompdump* "$HOME/.config/zsh/.zcompdump"* \
         "$HOME/.config/zsh/.zsh_plugins.zsh" "$HOME/.cache/zsh/"*-completion.zsh
@@ -65,10 +67,10 @@ if ((!CHECK_ONLY)); then
       || note "Lazy restore failed — open nvim and run :Lazy restore"
   fi
 
-  # 6. yazi plugins
+  # 6. Restore pinned Yazi plugins. Only update.sh should advance revisions here.
   if have ya; then
-    (cd "$HOME/.config/yazi" && limit 120 ya pkg upgrade --discard >/dev/null 2>&1) && ok "yazi plugins synced" \
-      || note "yazi plugin sync failed — run: yaziupdate"
+    (cd "$HOME/.config/yazi" && limit 120 ya pkg install) && ok "yazi plugins synced" \
+      || note "Yazi sync failed. For a modified plugin or hash mismatch, move the affected plugin outside plugins/ before retrying ya pkg install. See README.md under Yazi recovery."
   fi
 
   # 7. herdr: agent hooks + reload config into a running server
@@ -95,8 +97,12 @@ done
 
 # agent setup lives in a separate private repo; run its own check if present
 if [[ -x "$HOME/v-dev/agents/doctor.sh" ]]; then
-  "$HOME/v-dev/agents/doctor.sh" >/dev/null 2>&1 && ok "agent setup (~/v-dev/agents/doctor.sh)" \
-    || bad "agent setup has problems" "$HOME/v-dev/agents/doctor.sh"
+  if agent_report="$("$HOME/v-dev/agents/doctor.sh" 2>&1)"; then
+    ok "agent setup (~/v-dev/agents/doctor.sh)"
+  else
+    printf '%s\n' "$agent_report" >&2
+    bad "agent setup has problems" "$HOME/v-dev/agents/doctor.sh"
+  fi
 fi
 
 # herdr: version + commands hdev uses

@@ -58,19 +58,8 @@ else
   done
 fi
 
-# Only fill gaps. Leave real files, directories and live links alone.
-repair_link() {
-  local target=$1 link=$2
-  [[ ! -e "$link" ]] || return 0
-  echo "Repair $link -> $target"
-  if "$dry"; then return 0; fi
-  mkdir -p "${link%/*}" || return 1
-  if [[ -L "$link" ]]; then
-    ln -sfn "$target" "$link"
-  else
-    ln -s "$target" "$link"
-  fi
-}
+# shellcheck source=lib/install-common.sh
+source "$root/lib/install-common.sh"
 
 # Native Claude installs keep versioned binaries even if the launcher disappears.
 export PATH="$HOME/.local/bin:$PATH"
@@ -84,22 +73,18 @@ if ! command -v claude >/dev/null; then
     [[ -f "$candidate" && -x "$candidate" && -s "$candidate" ]] || continue
     if ! "$dry" && ! "$candidate" --version >/dev/null 2>&1; then continue; fi
     if "$dry" && [[ ! -e "$launcher" ]]; then planned=true; fi
-    repair_link "$candidate" "$launcher"
+    repair_link "$candidate" "$launcher" "$dry"
     break
   done < <(for file in "$versions"/*; do basename "$file"; done | sort -t. -k1,1nr -k2,2nr -k3,3nr)
 fi
 
-# Mirror the personal skill destinations in ~/v-dev/agents/install.sh.
-for skill in "$HOME"/v-dev/agents/skills/*/; do
-  [[ -d "$skill" ]] || continue
-  skill=${skill%/}
-  for client in .claude .agents; do
-    repair_link "$skill" "$HOME/$client/skills/${skill##*/}"
-  done
-done
+repair_personal_skills "$dry"
 
 run "Homebrew metadata" brew update
 run "Installed Homebrew formulae and casks" brew upgrade --greedy
+if command -v mmdc >/dev/null; then
+  run "Mermaid rendering browser" mermaid_browser
+fi
 if "$planned" || command -v claude >/dev/null; then
   run "Claude Code" claude update
 else

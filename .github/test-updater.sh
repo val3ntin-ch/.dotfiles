@@ -9,13 +9,19 @@ export XDG_DATA_HOME="$tmp/data" LOG="$tmp/commands" PATH="$tmp/bin:$PATH"
 unset NVIM_APPNAME
 mkdir -p "$HOME" "$tmp/bin" "$tmp/repo/lib" "$XDG_CONFIG_HOME"/{nvim,fish,yazi}
 cp update.sh "$tmp/repo/"
+cp lib/install-common.sh "$tmp/repo/lib/"
 cat > "$tmp/bin/stub" <<'STUB'
 #!/usr/bin/env bash
 echo "${0##*/} $* ${DOTFILES_PHASE:-}" >> "$LOG"
+if [[ ${0##*/} == brew && $* == "--prefix mermaid-cli" ]]; then echo "$TEST_PREFIX"; fi
 [[ "${0##*/}" != "${FAIL_TOOL:-}" && "${DOTFILES_PHASE:-}" != "${FAIL_PHASE:-never}" ]]
 STUB
 chmod +x "$tmp/bin/stub"
-for cmd in brew claude fnm zsh fish ya nvim; do ln -s stub "$tmp/bin/$cmd"; done
+export TEST_PREFIX="$tmp/fake brew"
+browser_bin="$TEST_PREFIX/libexec/lib/node_modules/@mermaid-js/mermaid-cli/node_modules/.bin"
+mkdir -p "$browser_bin"
+ln -s "$tmp/bin/stub" "$browser_bin/puppeteer"
+for cmd in brew mmdc claude fnm zsh fish ya nvim; do ln -s stub "$tmp/bin/$cmd"; done
 cp "$tmp/bin/stub" "$tmp/repo/doctor.sh"
 git init -q "$XDG_CONFIG_HOME"
 for dir in nvim fish yazi; do echo original > "$XDG_CONFIG_HOME/$dir/file"; done
@@ -26,6 +32,7 @@ cd "$tmp/repo"
 [[ ! -e "$LOG" && ! -d "$XDG_STATE_HOME" ]]
 ./update.sh > "$tmp/result"
 grep -q 'brew upgrade --greedy' "$LOG"
+grep -q '^puppeteer browsers install chrome-headless-shell ' "$LOG"
 grep -q 'ya pkg upgrade' "$LOG"
 ! grep -q -- '--discard' "$LOG" || exit 1
 for phase in lazy treesitter mason; do grep -q "^nvim .* $phase$" "$LOG"; done

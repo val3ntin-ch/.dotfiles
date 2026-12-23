@@ -50,7 +50,9 @@ step "Core tools"
 brew install \
   fish zsh starship antidote neovim git gh lazygit git-delta \
   stow vivid ouch bat eza fnm pnpm yarn go pyenv rbenv \
-  tree-sitter watchman node
+  tree-sitter watchman node tectonic mermaid-cli
+step "Mermaid rendering browser"
+mermaid_browser
 # `install` is a no-op on a machine that already has an older neovim — force
 # it current every run. Real motivation: hit a neovim-core inlay-hint crash
 # (nvim/neovim#39772, fixed upstream) that only reproduced on a stale 0.12.5;
@@ -92,6 +94,7 @@ brew install --cask ghostty font-jetbrains-mono-nerd-font font-symbols-only-nerd
 
 # ── 6. Stow dotfiles ──────────────────────────────────────────────────────────
 stow_dotfiles
+repair_personal_skills
 
 # ── 7. Default shell → zsh ────────────────────────────────────────────────────
 # fish stays installed and configured; use it as login shell with LOGIN_SHELL=fish ./install.sh

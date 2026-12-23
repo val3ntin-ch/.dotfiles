@@ -4,6 +4,32 @@
 
 step() { printf '\n\033[1;36m==> %s\033[0m\n' "$1"; }
 
+# Only fill gaps. Leave real files, directories and live links alone.
+repair_link() {
+  local target=$1 link=$2
+  [[ ! -e "$link" ]] || return 0
+  echo "Repair $link -> $target"
+  if [[ ${3:-false} == true ]]; then return 0; fi
+  mkdir -p "${link%/*}" || return 1
+  if [[ -L "$link" ]]; then
+    ln -sfn "$target" "$link"
+  else
+    ln -s "$target" "$link"
+  fi
+}
+
+repair_personal_skills() {
+  local skill client preview=${1:-false}
+  # Mirror the personal skill destinations in ~/v-dev/agents/install.sh.
+  for skill in "$HOME"/v-dev/agents/skills/*/; do
+    [[ -d "$skill" ]] || continue
+    skill=${skill%/}
+    for client in .claude .agents; do
+      repair_link "$skill" "$HOME/$client/skills/${skill##*/}" "$preview" || return 1
+    done
+  done
+}
+
 stow_dotfiles() {
   step "Stowing dotfiles"
   # back up any real dirs that would conflict with stow symlinks
@@ -80,6 +106,18 @@ node_lts() {
   # packages that need one (tree-sitter-cli fetches its binary, pnpm/yarn
   # set up their shims) — never a blanket allow
   npm install -g --allow-scripts=tree-sitter-cli,pnpm,yarn neovim tree-sitter-cli "$@"
+}
+
+# Use the Puppeteer shipped with Homebrew's mmdc so the browser revision matches.
+mermaid_browser() {
+  local prefix cli
+  prefix="$(brew --prefix mermaid-cli)" || return 1
+  cli="$prefix/libexec/lib/node_modules/@mermaid-js/mermaid-cli/node_modules/.bin/puppeteer"
+  if [[ ! -x "$cli" ]]; then
+    echo "Missing bundled Puppeteer at $cli. Check the mermaid-cli Homebrew installation." >&2
+    return 1
+  fi
+  "$cli" browsers install chrome-headless-shell
 }
 
 yazi_plugins() {
