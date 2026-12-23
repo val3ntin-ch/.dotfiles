@@ -24,3 +24,6 @@ installLinux\.sh
 ^/\.github
 doctor\.sh
 update\.sh
+
+# Finder metadata at any depth
+^\.DS_Store$
