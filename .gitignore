@@ -66,6 +66,7 @@
 # ── git — machine-specific identity ──────────────────────────────────────────
 # Create this file with [user] name + email — never commit it
 .config/git/config.local
+.config/git/backup.*/
 
 # ── credentials / secrets ─────────────────────────────────────────────────────
 *.pem

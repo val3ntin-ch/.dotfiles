@@ -31,7 +31,7 @@ jobs:
         # 0.8.2, which rejects config keys install.sh's current herdr accepts)
         run: |
           brew update
-          brew install fish zsh shellcheck lua stow gitleaks herdr fzf
+          brew install fish zsh shellcheck lua stow gitleaks herdr fzf jq neovim
 
       - name: Run checks
         run: .github/check.sh
