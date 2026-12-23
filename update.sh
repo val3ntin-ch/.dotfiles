@@ -6,13 +6,23 @@ config="${XDG_CONFIG_HOME:-$HOME/.config}"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
 dry=false
-case "${1:-}" in
-  --dry-run) dry=true ;;
-  -h|--help) echo "Usage: ./update.sh [--dry-run] (macOS, existing setup)"; exit 0 ;;
-  '') ;;
-  *) echo "Unknown argument: $1" >&2; exit 2 ;;
-esac
-[[ $# -le 1 ]] || exit 2
+only=
+while (( $# )); do
+  case $1 in
+    --dry-run) dry=true ;;
+    --only)
+      [[ -z "$only" && $# -ge 2 ]] || exit 2
+      shift
+      case $1 in
+        brew|claude|node|zsh|fish|yazi|nvim) only=$1 ;;
+        *) echo "Unknown component: $1" >&2; exit 2 ;;
+      esac ;;
+    -h|--help) echo "Usage: ./update.sh [--dry-run] [--only brew|claude|node|zsh|fish|yazi|nvim]"; exit 0 ;;
+    *) exit 2 ;;
+  esac
+  shift
+done
+selected() { [[ -z "$only" || "$only" == "$1" ]]; }
 [[ $(uname -s) == Darwin ]] || { echo "Requires macOS and Homebrew." >&2; exit 1; }
 cd "$root"
 failed=()
@@ -51,7 +61,7 @@ else
   backup=$(mktemp -d "$state/backup.XXXXXXXX")
   echo "Config backup: $backup"
   for dir in nvim fish yazi; do
-    if [[ -d "$config/$dir" ]]; then
+    if selected "$dir" && [[ -d "$config/$dir" ]]; then
       mkdir "$backup/$dir"
       cp -Rp "$config/$dir/." "$backup/$dir/"
     fi
@@ -65,7 +75,7 @@ source "$root/lib/install-common.sh"
 export PATH="$HOME/.local/bin:$PATH"
 planned=false
 launcher="$HOME/.local/bin/claude"
-if ! command -v claude >/dev/null; then
+if selected claude && ! command -v claude >/dev/null; then
   versions="$data/claude/versions"
   while IFS= read -r version; do
     [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
@@ -78,32 +88,40 @@ if ! command -v claude >/dev/null; then
   done < <(for file in "$versions"/*; do basename "$file"; done | sort -t. -k1,1nr -k2,2nr -k3,3nr)
 fi
 
-repair_personal_skills "$dry"
+if selected claude; then repair_personal_skills "$dry"; fi
 
-run "Homebrew metadata" brew update
-run "Installed Homebrew formulae and casks" brew upgrade --greedy
-if command -v mmdc >/dev/null; then
-  run "Mermaid rendering browser" mermaid_browser
+if selected brew; then
+  run "Homebrew metadata" brew update
+  run "Installed Homebrew formulae and casks" brew upgrade --greedy
+  if command -v mmdc >/dev/null; then
+    run "Mermaid rendering browser" mermaid_browser
+  fi
 fi
-if "$planned" || command -v claude >/dev/null; then
-  run "Claude Code" claude update
-else
-  echo "Claude unavailable. Run ./install.sh if still missing after repair." >&2
-  if ! "$dry"; then failed+=("Claude Code"); fi
+if selected claude; then
+  if "$planned" || command -v claude >/dev/null; then
+    run "Claude Code" claude update
+  else
+    echo "Claude unavailable. Run ./install.sh if still missing after repair." >&2
+    if ! "$dry"; then failed+=("Claude Code"); fi
+  fi
 fi
-run "Latest Node LTS" fnm install --lts
-if "$step_ok"; then
-  run "Node tools on latest LTS" fnm exec --using=lts-latest npm install -g --allow-scripts=tree-sitter-cli neovim@latest tree-sitter-cli@latest
+if selected node; then
+  run "Latest Node LTS" fnm install --lts
+  if "$step_ok"; then
+    run "Node tools on latest LTS" fnm exec --using=lts-latest npm install -g --allow-scripts=tree-sitter-cli neovim@latest tree-sitter-cli@latest
+  fi
 fi
-export ANTIDOTE_HOME="${ANTIDOTE_HOME:-$data/antidote}"
-# Pass the variable to the child shell.
-# shellcheck disable=SC2016
-run "Zsh plugins" zsh -f -c 'source "$ANTIDOTE_HOME/antidote.zsh" && antidote update'
-if clean_config fish; then run "Fish plugins" fish -c 'fisher update'; fi
-if clean_config yazi; then run "Yazi packages" ya pkg upgrade; fi
+if selected zsh; then
+  export ANTIDOTE_HOME="${ANTIDOTE_HOME:-$data/antidote}"
+  # Pass the variable to the child shell.
+  # shellcheck disable=SC2016
+  run "Zsh plugins" zsh -f -c 'source "$ANTIDOTE_HOME/antidote.zsh" && antidote update'
+fi
+if selected fish && clean_config fish; then run "Fish plugins" fish -c 'fisher update'; fi
+if selected yazi && clean_config yazi; then run "Yazi packages" ya pkg upgrade; fi
 
 # Start a fresh editor after updating lazy.nvim itself.
-if clean_config nvim; then
+if selected nvim && clean_config nvim; then
   export DOTFILES_NVIM_UPDATE="$root/lib/update-nvim.lua"
   for phase in lazy treesitter mason; do
     export DOTFILES_PHASE="$phase"

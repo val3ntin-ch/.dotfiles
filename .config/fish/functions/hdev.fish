@@ -14,6 +14,10 @@ function hdev -d "Herdr workspace for a project: nvim + agent (-o: agent only)"
     argparse 'a/agent=' e/editor o/only n/new -- $argv; or return
     set -l agent claude
     set -q _flag_agent; and set agent $_flag_agent
+    if not contains -- "$agent" claude codex
+        echo 'hdev: expected claude or codex' >&2
+        return 2
+    end
     set -l editor 1
     set -q _flag_only; and set editor 0
 

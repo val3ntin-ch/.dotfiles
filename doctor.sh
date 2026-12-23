@@ -46,7 +46,7 @@ if ((!CHECK_ONLY)); then
   fi
 
   # 3. re-link dotfiles (new/moved files after a pull)
-  if stow_dotfiles >/dev/null; then ok "dotfiles re-stowed"
+  if stow_dotfiles; then ok "dotfiles re-stowed"
   else bad "stow failed (a real file blocks a link?)" "cd ~/.dotfiles && stow --target=\$HOME --restow . — read the conflict, move that file aside, rerun"; fi
 
   repair_personal_skills || note "Could not restore personal skill links; see agent checks below"
@@ -178,7 +178,7 @@ if [[ "$login" == "$want" ]]; then ok "login shell: $login"
 else bad "login shell is $login, not zsh (the default)" "chsh -s $want  (asks your password), then open a new terminal"; fi
 
 # git identity + GitHub auth
-git config --get user.email >/dev/null && ok "git identity set" \
+git_identity_ready && ok "git identity set" \
   || bad "git identity missing" "create ~/.config/git/config.local with [user] name/email"
 have gh && { gh auth status >/dev/null 2>&1 && ok "gh logged in" || bad "gh not logged in" "gh auth login"; }
 

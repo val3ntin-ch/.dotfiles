@@ -74,7 +74,7 @@ Shell integration enables:
 
 | Key | Value | Why |
 |---|---|---|
-| `clipboard-read` | `allow` | default `ask` pops a dialog on every clipboard read — disruptive |
+| `clipboard-read` | `ask` | Confirm terminal clipboard reads |
 | `clipboard-write` | `allow` | programs can write to clipboard without prompts |
 | `copy-on-select` | `true` | selection auto-copies to clipboard (standard macOS behavior) |
 

@@ -18,7 +18,7 @@ version_ge "${v:-0}" 0.11.2 && ok "nvim $v >= 0.11.2" || fail "nvim too old: ${v
 fzf --fish >/dev/null 2>&1 && ok "fzf --fish" || fail "fzf lacks --fish (needs >= 0.48)"
 
 # node toolchain lives under fnm
-eval "$(fnm env --log-level quiet)"
+eval "$(fnm env --shell bash --log-level quiet)"
 for c in node npm codex pnpm yarn markdownlint-cli2 tree-sitter; do
   command -v "$c" >/dev/null && ok "$c (fnm)" || fail "missing: $c"
 done
