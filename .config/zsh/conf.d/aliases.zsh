@@ -104,7 +104,7 @@ alias vim='nvim'
 alias nv='nvim'
 
 # Edit a temporary copy as the invoking user
-alias svim='SUDO_EDITOR=nvim sudoedit'
+alias svim='SUDO_EDITOR=nvim sudo -e'
 
 # ══════════════════════════════════════════════════════════════════════════════
 # GIT — the full 2026 workflow

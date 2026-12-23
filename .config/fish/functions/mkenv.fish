@@ -11,5 +11,7 @@ function mkenv -d "Create .env from .env.example"
         echo "$dst already exists, not overwriting"
         return 1
     end
-    cp -n -- "$src" "$dst"; and echo "created $dst from $src"
+    # Exclusive creation also rejects destinations added after the check.
+    command cat < "$src" >? "$dst"; or return 1
+    echo "created $dst from $src"
 end

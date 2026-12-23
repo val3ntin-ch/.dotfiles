@@ -72,18 +72,82 @@ rm "$HOME/yazi-call"
 zsh -f .github/test-dotenv.zsh "$tmp"
 grep -qx 'pkg upgrade' "$HOME/yazi-call"
 nvim --headless -u NONE -i NONE -n -l .github/test-web-root.lua
-echo 'Maintenance checks passed'
+# Run both aliases with a fake sudo. Never invoke the system binary.
+cat > "$tmp/bin/sudo" <<'STUB'
+#!/bin/sh
+test "$SUDO_EDITOR" = nvim && test "$#" -eq 2 && test "$1" = -e && test "$2" = "test file"
+STUB
+chmod +x "$tmp/bin/sudo"
+grep '^alias svim=' .config/zsh/conf.d/aliases.zsh > "$tmp/alias.zsh"
+echo 'svim "test file"' >> "$tmp/alias.zsh"
+zsh -f "$tmp/alias.zsh"
+grep '^[ ]*alias svim ' .config/fish/conf.d/aliases.fish > "$tmp/alias.fish"
+echo 'svim "test file"' >> "$tmp/alias.fish"
+fish --no-config "$tmp/alias.fish"
 
-# A failed or invalid generator must never replace a good completion.
+# Exercise the real metadata request with a fake API, stopping before any download.
+sed -n '/^export -n GITHUB_TOKEN$/p; /^gh_fetch() {/,/^}/p' installLinux.sh > "$tmp/fetch.sh"
+cat > "$tmp/bin/curl" <<'STUB'
+#!/bin/sh
+set -eu
+test -z "${GITHUB_TOKEN+x}" || exit 1
+case "$*" in *fixture-value*) exit 1;; esac
+if [ "$EXPECT_AUTH" = yes ]; then
+  test "$2" = -H && test "$3" = @- || exit 1
+  read -r line
+  test "$line" = "Authorization: Bearer fixture-value" || exit 1
+else
+  test "$#" = 2 || exit 1
+fi
+echo ok > "$HOME/request"
+echo '{"assets":[]}'
+STUB
+chmod +x "$tmp/bin/curl"
+for mode in yes no; do
+  export EXPECT_AUTH="$mode"
+  rm -f "$HOME/request"
+  (
+    if [[ $mode == yes ]]; then export GITHUB_TOKEN=fixture-value; else unset GITHUB_TOKEN; fi
+    # shellcheck disable=SC1090
+    source "$tmp/fetch.sh"
+    bash -c 'test -z "${GITHUB_TOKEN+x}"'
+    if gh_fetch owner/repo test "$tmp/out" 2>/dev/null; then exit 1; fi
+    grep -qx ok "$HOME/request"
+  )
+done
+
+cache="$XDG_CACHE_HOME/zsh/fixture-completion-completion.zsh"
+sed -n '/^_cache_completion() {/,/^}/p' .config/zsh/conf.d/completions.zsh > "$tmp/cache.zsh"
 cat > "$tmp/bin/fixture-completion" <<'STUB'
 #!/bin/sh
-echo 'export DOT_COMPLETION=broken'
-exit 1
+echo call >> "$HOME/calls"
+case "$CASE" in
+  fail) echo 'export DOT_COMPLETION=broken'; exit 1;;
+  empty) exit 0;;
+  invalid) echo 'if then';;
+  *) echo 'export DOT_COMPLETION=new';;
+esac
 STUB
 chmod +x "$tmp/bin/fixture-completion"
-echo 'export DOT_COMPLETION=good' > "$XDG_CACHE_HOME/zsh/fixture-completion-completion.zsh"
-touch -t 200101010101 "$XDG_CACHE_HOME/zsh/fixture-completion-completion.zsh"
-sed -n '/^_cache_completion() {/,/^}/p' .config/zsh/conf.d/completions.zsh > "$tmp/cache.zsh"
-zsh -fc 'source "$1"; _cache_completion fixture-completion; [[ $DOT_COMPLETION == good ]]' -- "$tmp/cache.zsh"
+for CASE in fail empty invalid mktemp mv valid; do
+  export CASE
+  rm -f "$cache.failed" "$HOME/calls"
+  echo 'export DOT_COMPLETION=good' > "$cache"
+  touch -t 200101010101 "$cache"
+  expected=good
+  if [[ $CASE == valid ]]; then expected=new; fi
+  if [[ $CASE == mktemp || $CASE == mv ]]; then
+    printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/$CASE"
+    chmod +x "$tmp/bin/$CASE"
+  fi
+  for _ in 1 2; do
+    zsh -fc 'source "$1"; _cache_completion fixture-completion; [[ $DOT_COMPLETION == "$2" ]]' -- "$tmp/cache.zsh" "$expected"
+  done
+  if [[ $CASE != mktemp ]]; then [[ $(grep -c call "$HOME/calls") == 1 ]]; fi
+  if [[ $CASE == mktemp || $CASE == mv ]]; then rm -f "$tmp/bin/$CASE"; fi
+  grep -qx "export DOT_COMPLETION=$expected" "$cache"
+  if compgen -G "$cache.????????" >/dev/null; then exit 1; fi
+done
 git check-ignore -q --no-index .env.production
 if git check-ignore -q --no-index .env.example; then exit 1; fi
+echo 'Maintenance checks passed'

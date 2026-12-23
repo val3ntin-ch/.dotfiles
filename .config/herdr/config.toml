@@ -20,8 +20,7 @@ manifest_check = false
 
 [keys]
 prefix = "ctrl+t"
-resize_mode = "prefix+r"
-reload_config = "prefix+shift+r"
+reload_config = "prefix+r"
 # was tmux `bind v` (stacked) / `bind g` (side by side)
 split_horizontal = "prefix+v"
 split_vertical = "prefix+g"

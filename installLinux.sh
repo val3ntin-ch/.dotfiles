@@ -81,8 +81,13 @@ link() { ln -sf "$1" "$BIN/$(basename "${2:-$1}")"; }
 # Uses GITHUB_TOKEN when set (CI rate limits).
 gh_fetch() {
   local repo="$1" pattern="$2" dest="$3" auth=() meta url digest
-  [[ -n "${GITHUB_TOKEN:-}" ]] && auth=(-H "Authorization: Bearer $GITHUB_TOKEN")
-  meta="$(curl -fsSL "${auth[@]}" "https://api.github.com/repos/$repo/releases/latest" \
+  # Keep the header off the process command line. Send only to the API host.
+  local header=''
+  if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+    header="Authorization: Bearer $GITHUB_TOKEN"
+    auth=(-H @-)
+  fi
+  meta="$(curl -fsS "${auth[@]}" <<<"$header" "https://api.github.com/repos/$repo/releases/latest" \
     | jq -c --arg re "$pattern" '[.assets[] | select(.name | test($re; "i"))][0] // empty')"
   [[ -n "$meta" ]] || { echo "  no release asset of $repo matches $pattern" >&2; return 1; }
   url="$(jq -r .browser_download_url <<<"$meta")"

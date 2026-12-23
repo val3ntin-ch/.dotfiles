@@ -21,16 +21,22 @@
 _cache_completion() {
   local tool="$1"; shift
   local cache="$XDG_CACHE_HOME/zsh/${tool}-completion.zsh"
-  local bin tmp
-  bin="$(command -v "$tool" 2>/dev/null)" || return 0   # tool not installed: skip silently
-
-  # Regenerate if: cache doesn't exist OR binary is newer than cache
-  if [[ ! -f "$cache" || "$bin" -nt "$cache" ]]; then
-    tmp=$(mktemp "$cache.XXXXXXXX") || return 1
-    if "$tool" "$@" > "$tmp" 2>/dev/null && [[ -s "$tmp" ]] && zsh -fn "$tmp" 2>/dev/null; then
-      command mv -f "$tmp" "$cache" || { command rm -f "$tmp"; return 1; }
-    else
-      command rm -f "$tmp"
+  local bin tmp stamp="$cache.failed"
+  bin="$(command -v "$tool" 2>/dev/null)" || return 0
+  # A failed generator gets a five-minute cooldown unless its binary changes.
+  if [[ ! -s "$cache" || "$bin" -nt "$cache" ]]; then
+    local -a recent
+    recent=("$stamp"(N.mm-5))
+    if (( ! $#recent )) || [[ "$bin" -nt "$stamp" ]]; then
+      if tmp=$(command mktemp "$cache.XXXXXXXX" 2>/dev/null) &&
+          "$tool" "$@" > "$tmp" 2>/dev/null && [[ -s "$tmp" ]] &&
+          command zsh -fn "$tmp" 2>/dev/null &&
+          command mv -f "$tmp" "$cache"; then
+        command rm -f "$stamp"
+      else
+        [[ -z "$tmp" ]] || command rm -f "$tmp"
+        command touch "$stamp" 2>/dev/null || true
+      fi
     fi
   fi
 

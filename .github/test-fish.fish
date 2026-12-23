@@ -8,20 +8,32 @@ cd "$fixture"; or exit 1
 function git
     test (count $argv) -eq 4; or return 1
     test "$argv[1]" = clone; and test "$argv[2]" = --; or return 1
-    test "$argv[3]" = https://github.com/org/project.git; or return 1
+    contains -- "$argv[3]" https://github.com/org/project.git https://github.com/org/project.git/; or return 1
     mkdir -- "$argv[4]"
 end
-function fd
-    test "$argv[-2]" = .; and echo "$argv[-1]"
-end
+# Reproduce the interactive alias. Machine-readable paths must bypass it.
+alias fd 'command fd --color=always'
+printf '%s\n' '#!/bin/sh' 'test "$1" = --color=never || exit 1' 'while [ "$#" -gt 2 ]; do shift; done' 'test "$1" = . && echo "$2"' > fd
+chmod +x fd; or exit 1
+set -gx PATH "$fixture" $PATH
 function fzf
     cat
 end
 function eza
     return 0
 end
-function verify
+function verify --inherit-variable root
     set -l here (pwd -P)
+    cl; or return 1
+    test (pwd -P) = "$here"; or return 1
+    fcd; or return 1
+    test (pwd -P) = "$here"; or return 1
+    set -gx EDITOR echo
+    test (fe) = .; or return 1
+    gclone https://github.com/org/project.git/; or return 1
+    test (pwd -P) = "$here/project"; or return 1
+    cd ..; or return 1
+    rmdir project; or return 1
     gclone org/project.git; or return 1
     test (pwd -P) = "$here/project"; or return 1
     cd ..; or return 1
@@ -42,6 +54,16 @@ function verify
         return 1
     end
     test (cat .env) = first; or return 1
+    echo hello > "source file"
+    mkenv "source file" "my env"; or return 1
+    test (cat "my env") = hello; or return 1
+    # Race two independent creators. Exactly one may claim success.
+    for i in 1 2
+        fish --no-config -c 'source "$argv[1]"; mkenv .env.example raced' "$root/.config/fish/functions/mkenv.fish" > "log$i" &
+    end
+    wait
+    test (count (grep -h '^created ' log1 log2)) = 1; or return 1
+    test (cat raced) = second; or return 1
     ln -s missing other
     if mkenv .env.example other
         return 1
