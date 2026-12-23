@@ -9,6 +9,7 @@ export XDG_DATA_HOME="$tmp/data" LOG="$tmp/commands" PATH="$tmp/bin:$PATH"
 unset NVIM_APPNAME
 mkdir -p "$HOME" "$tmp/bin" "$tmp/repo/lib" "$XDG_CONFIG_HOME"/{nvim,fish,yazi}
 cp update.sh "$tmp/repo/"
+cp lib/install-common.sh "$tmp/repo/lib/"
 cat > "$tmp/bin/stub" <<'STUB'
 #!/usr/bin/env bash
 echo "${0##*/} $* ${DOTFILES_PHASE:-}" >> "$LOG"
