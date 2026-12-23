@@ -284,7 +284,7 @@ exec zsh          # or: exec fish — restart shell to pick up changes
 ```
 
 Configs are symlinks, so `git pull` updates them in place — no re-stow needed
-unless files were added/moved. Herdr: `Ctrl+t r` reloads the config.
+unless files were added/moved. In Herdr, press `Ctrl+t` then `Shift+r` to reload the config.
 
 **Upgrade the existing macOS development environment:**
 
@@ -406,7 +406,8 @@ Prefix is `Ctrl+t` (same as the old tmux setup).
 | `prefix shift+g` | New git worktree workspace — run a second agent on its own branch |
 | `prefix alt+g` / `prefix y` | lazygit / yazi popup |
 | `prefix f` | Go to (was `prefix g` in herdr defaults) |
-| `prefix r` | Reload config |
+| `prefix r` | Enter resize mode. Press `h` (left), `j` (down), `k` (up) or `l` (right) repeatedly without the prefix. Press `Esc` to exit. |
+| `prefix Shift+r` | Reload config |
 | `prefix ?` | All keys |
 
 **Sessions persist.** Herdr keeps a background server; closing Ghostty or
