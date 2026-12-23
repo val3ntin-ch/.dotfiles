@@ -44,7 +44,7 @@ Open a new terminal when done. Zsh is the default shell; fish is fully configure
 | 3 | Install Yazi + preview dependencies via `brew install` |
 | 4 | Install herdr, Claude Code, Codex, Conductor (and remove OpenCode if present); remove stale non-brew copies in `~/.local/bin` |
 | 5 | Install Ghostty + Nerd Fonts via `brew install --cask` |
-| 6 | Stow dotfiles to `$HOME` via GNU Stow + create runtime dirs. Pre-existing real files that would conflict (e.g. app-created `~/.config/git/ignore`) are backed up as `*.bak` automatically |
+| 6 | Stow dotfiles to `$HOME` via GNU Stow + create runtime dirs. Pre-existing real files that would conflict (e.g. app-created `~/.config/git/ignore`) are backed up as `*.backup.XXXXXXXX/` automatically |
 | 7 | Set zsh as default shell via `chsh` (`LOGIN_SHELL=fish ./install.sh` for fish; skipped if already set) |
 | 8 | Install fish plugins via Fisher |
 | 9 | Install herdr agent-state hooks for claude, codex |
@@ -61,12 +61,9 @@ its `install.sh`.
 **After install — one-time per machine:**
 
 ```bash
-# set git identity
-cat > ~/.config/git/config.local << EOF
-[user]
-    name  = Your Name
-    email = you@example.com
-EOF
+# Only if missing. Replace both examples with your own details.
+git config --file ~/.config/git/config.local user.name "Your Name"
+git config --file ~/.config/git/config.local user.email "you@example.com"
 
 # open nvim — plugins install automatically (~2-5 min first launch)
 nvim
@@ -253,7 +250,7 @@ Use `./doctor.sh` to remove empty native package directories. Populated director
 | mollifier/cd-gitroot | `cdg` — jump to git repo root |
 
 Native (no plugin needed):
-- **dotenv** — auto-source `.env` on `cd` in directories you allowed (`dotenv allow` / `dotenv deny`); never prompts
+- **dotenv** — review the file first. `dotenv` loads once, `dotenv allow` approves this directory and exact content, `dotenv deny` unloads and silences that version. Legacy approvals are ignored. Use uppercase `KEY=value`, optional `export`, outer quotes and full-line comments. No shell expansion, multiline syntax or symlinked files. Values are restored on the next directory change in this shell. Children inherit exports. Only approve trusted settings because programs can act on environment variables.
 - **magic-enter** — empty `Enter` → `eza -la` or `git status`
 - **colored man pages** — via `MANPAGER=bat`
 
@@ -294,12 +291,14 @@ unless files were added/moved. Herdr: `Ctrl+t r` reloads the config.
 Close editors and save work first. Run from this checkout:
 
 ```bash
+./update.sh --only nvim --dry-run  # brew, claude, node, zsh, fish, yazi or nvim
 ./update.sh --dry-run   # print the plan and inspect config status
 ./update.sh             # run upgrades, then doctor.sh --check
 git status --short      # review lockfile changes before committing
 ```
 
-This updates **all installed Homebrew formulae and casks** (including
+A targeted run still checks overall health. Only the Claude step repairs
+Claude and personal skill links. Without a selector this updates **all installed Homebrew formulae and casks** (including
 self-updating apps via `--greedy`, subject to Homebrew pins), native Claude
 Code if installed, the latest fnm Node LTS and its global Neovim provider
 and tree-sitter CLI, Antidote, Fisher, Yazi packages, lazy.nvim plugins,
@@ -308,7 +307,7 @@ versions allowed by your plugin configuration and Mason registry.
 Restart your shell and editor afterwards. Existing project Node selections,
 app dependencies, macOS, Xcode and Git branches are outside this command.
 
-Before upgrading, the script copies the active Fish, Yazi and Neovim configs
+Before upgrading, the script copies the selected Fish, Yazi and Neovim configs
 to a private directory under `$XDG_STATE_HOME/dotfiles` (defaults to
 `~/.local/state/dotfiles`). This is a config backup, not a package rollback.
 If a config directory has Git edits, review and commit or save them before
@@ -360,21 +359,20 @@ The first run and browser revision changes require a download. To check renderin
 printf 'graph TD\n  A --> B\n' | mmdc -i - -o "$(mktemp -d)/diagram.svg"
 ```
 
+Tailwind and GraphQL start only for projects with matching configuration or
+package metadata. A Git root stops the search. For shared setups, declare
+Tailwind in the workspace manifest or add a GraphQL configuration file.
+
 **Re-stow after adding or moving dotfiles:**
 
 ```bash
 cd ~/.dotfiles && stow --target="$HOME" --restow .
 ```
 
-**Stow refuses with "cannot stow ... over existing target"** — a real file sits
-where a symlink must go (`install.sh` handles this automatically; manual fix):
-
-```bash
-cd ~/.dotfiles
-stow --adopt .    # moves the machine's files into the repo
-git diff          # inspect what the machine version had
-git restore .     # keep the repo version (or commit files you want to keep)
-```
+**Stow conflicts** — inspect the conflicting path before moving anything.
+The installer and doctor log each private backup directory next to its original.
+To roll back, inspect the backup and destination, move only the newly created
+link aside, then move the saved file back. Avoid adopting secrets into the repo.
 
 **Machine-local config** — create once per machine, never committed:
 
@@ -390,6 +388,11 @@ git restore .     # keep the repo version (or commit files you want to keep)
 ---
 
 ## Herdr + Neovim workflow
+
+Plain `herdr` reopens the default persistent session. In a separate Ghostty
+tab outside Herdr, use `herdr --session learning` to create or reopen an
+independent session. `herdr session list` lists sessions. For another project
+in the current session, use `hdev -n <directory>` and switch with `Ctrl+t o`.
 
 Prefix is `Ctrl+t` (same as the old tmux setup).
 

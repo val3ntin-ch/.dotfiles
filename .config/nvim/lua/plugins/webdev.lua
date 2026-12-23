@@ -41,7 +41,8 @@ return {
       servers = {
         cssls = {},
         html = {},
-        graphql = {},
+        graphql = { workspace_required = true, root_dir = require("config.web_root")("graphql") },
+        tailwindcss = { workspace_required = true, root_dir = require("config.web_root")("tailwindcss") },
         -- js/ts/jsx/tsx removed: emmet treats nearly any keystroke as a
         -- possible abbreviation, flooding every JS/TS completion with tags.
         emmet_ls = {

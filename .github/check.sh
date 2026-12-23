@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Repo health checks — run by CI on every PR, and locally before pushing:
 #   .github/check.sh
-# Needs: bash zsh fish shellcheck lua(luac) python3>=3.11 (tomllib) stow gitleaks herdr
+# Needs: bash zsh fish shellcheck lua(luac) python3>=3.11 (tomllib) stow gitleaks herdr jq neovim
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -71,6 +71,17 @@ mkdir -p "$TMP_HOME/.config/herdr"
 cp .config/herdr/config.toml "$TMP_HOME/.config/herdr/"
 HOME="$TMP_HOME" XDG_CONFIG_HOME="$TMP_HOME/.config" herdr config check || fail "herdr config check"
 rm -rf "$TMP_HOME/.config/herdr"
+
+section "Maintenance and identity boundaries"
+if git config --file .config/git/config --no-includes --get-regexp '^user\.(name|email)$' >/dev/null; then
+  fail "Keep personal Git identity in config.local"
+else
+  [[ $? == 1 ]] || fail "Invalid Git config"
+fi
+if git ls-files --error-unmatch .config/git/config.local >/dev/null 2>&1; then
+  fail "Private Git configuration tracked"
+fi
+.github/test-maintenance.sh || fail "Maintenance regressions"
 
 section "Neovim environment"
 .github/test-neovim-health.sh || fail "Neovim environment"

@@ -356,6 +356,7 @@ hdev() {
     esac
   done
   shift $((OPTIND - 1))
+  [[ $agent == claude || $agent == codex ]] || { print -u2 'hdev: expected claude or codex'; return 2; }
 
   root="$(git rev-parse --show-toplevel 2>/dev/null || echo "$PWD")"
   if [[ $# -ge 1 ]]; then
@@ -488,10 +489,8 @@ nvimupdate() {
 }
 
 # yaziupdate — pull latest yazi plugin revs, then remind to commit package.toml
-# --discard: plugins/ is pure upstream cache, never hand-edited — any local diff
-# from a prior partial/manual fix should never block this.
 yaziupdate() {
-  (cd ~/.config/yazi && ya pkg upgrade --discard)
+  (cd ~/.config/yazi && ya pkg upgrade) || return 1
   if ! git -C ~/.dotfiles diff --quiet -- .config/yazi/package.toml; then
     echo "package.toml changed — commit it to sync this update to other machines:"
     echo "  cd ~/.dotfiles && git add .config/yazi/package.toml && git commit -m 'chore(yazi): update plugins'"
@@ -638,5 +637,5 @@ json() {
 # dotenv-check — show all variables defined in .env without their values
 dotenv-check() {
   [[ ! -f ".env" ]] && { echo "no .env in cwd"; return 1 }
-  grep -v '^#' .env | grep -v '^$' | cut -d= -f1 | sort
+  sed -nE 's/^[[:blank:]]*(export[[:blank:]]+)?([A-Za-z_][A-Za-z_0-9]*)=.*/\2/p' .env | sort -u
 }

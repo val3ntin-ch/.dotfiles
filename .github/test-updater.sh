@@ -30,6 +30,30 @@ git -C "$XDG_CONFIG_HOME" -c user.name=Tester -c user.email=test@example.org -c 
 cd "$tmp/repo"
 ./update.sh --dry-run > "$tmp/preview"
 [[ ! -e "$LOG" && ! -d "$XDG_STATE_HOME" ]]
+for bad in '--only' '--only unknown' '--only brew --only node'; do
+  # shellcheck disable=SC2086
+  if ./update.sh $bad; then exit 1; else [[ $? == 2 ]]; fi
+done
+./update.sh --only nvim --dry-run > "$tmp/preview"
+grep -q 'Neovim mason' "$tmp/preview"
+[[ ! -e "$LOG" && ! -d "$XDG_STATE_HOME" ]]
+mkdir -p "$XDG_STATE_HOME/dotfiles/updating"
+if ./update.sh --only nvim > "$tmp/result" 2>&1; then exit 1; fi
+[[ -d "$XDG_STATE_HOME/dotfiles/updating" && ! -e "$LOG" ]]
+rmdir "$XDG_STATE_HOME/dotfiles/updating"
+mkdir -p "$HOME/v-dev/agents/skills/fixture"
+./update.sh --only nvim > "$tmp/result"
+[[ ! -e "$HOME/.agents/skills/fixture" ]]
+if compgen -G "$XDG_STATE_HOME/dotfiles/backup.*/fish/file" >/dev/null; then exit 1; fi
+for tool in 'brew brew' 'claude claude' 'node fnm' 'zsh zsh' 'fish fish' 'yazi ya' 'nvim nvim'; do
+  : > "$LOG"
+  ./update.sh --only "${tool% *}" > "$tmp/result"
+  grep -q "^${tool#* } " "$LOG"
+  grep -q '^doctor.sh --check' "$LOG"
+  if grep -Ev "^(${tool#* }|doctor.sh) " "$LOG" | grep -v '^puppeteer ' ; then exit 1; fi
+  if [[ $tool != 'brew brew' ]] && grep -q '^puppeteer ' "$LOG"; then exit 1; fi
+done
+: > "$LOG"
 ./update.sh > "$tmp/result"
 grep -q 'brew upgrade --greedy' "$LOG"
 grep -q '^puppeteer browsers install chrome-headless-shell ' "$LOG"
@@ -37,7 +61,7 @@ grep -q 'ya pkg upgrade' "$LOG"
 ! grep -q -- '--discard' "$LOG" || exit 1
 for phase in lazy treesitter mason; do grep -q "^nvim .* $phase$" "$LOG"; done
 grep -q 'doctor.sh --check' "$LOG"
-cmp "$XDG_STATE_HOME"/dotfiles/backup.*/nvim/file "$XDG_CONFIG_HOME/nvim/file"
+for copy in "$XDG_STATE_HOME"/dotfiles/backup.*/nvim/file; do cmp "$copy" "$XDG_CONFIG_HOME/nvim/file"; done
 # Restore the latest usable native version and both personal skill links.
 versions="$XDG_DATA_HOME/claude/versions"
 launcher="$HOME/.local/bin/claude"
