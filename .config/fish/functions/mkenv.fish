@@ -13,11 +13,16 @@ function mkenv -d "Create .env from .env.example"
     end
     # Stage beside the destination, then publish atomically without overwriting.
     command python3 -I -c '
-import os, shutil, sys, tempfile
+import os, shutil, signal, sys, tempfile
+def interrupted(signum, frame):
+    print(f"mkenv: interrupted by {signal.Signals(signum).name}", file=sys.stderr)
+    raise SystemExit(128 + signum)
+for sig in (signal.SIGTERM, signal.SIGHUP):
+    signal.signal(sig, interrupted)
 src, dst = sys.argv[1:]
 try:
     with open(src, "rb") as source:
-        with tempfile.NamedTemporaryFile(dir=os.path.dirname(dst) or ".", prefix=".mkenv-") as target:
+        with tempfile.NamedTemporaryFile(dir=os.path.dirname(dst) or ".", prefix=".env.mkenv-") as target:
             shutil.copyfileobj(source, target)
             target.flush()
             os.fsync(target.fileno())

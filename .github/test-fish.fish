@@ -21,8 +21,16 @@ printf '%s\n' '#!/bin/sh' 'set -eu' \
 chmod +x fd; or exit 1
 set -gx PATH "$fixture" $PATH
 function fzf
+    if set -q CANCEL
+        cat >/dev/null
+        touch fzf-called
+        return $CANCEL
+    end
     string match -q -- '--preview=* -- {}' $argv; or return 1
     cat
+end
+function record_editor
+    touch editor-called
 end
 function eza
     set -q FAIL_EZA; and return 1
@@ -86,7 +94,34 @@ function verify --inherit-variable root
     set -gx EDITOR echo
     set EXPECTED_TYPE f
     test (fe 'custom file') = 'custom file'; or return 1
+    set -gx EDITOR record_editor
+    for rc in 0 130
+        set -gx CANCEL $rc
+        set EXPECTED_TYPE d
+        if fcd ..
+            return 1
+        end
+        test (pwd -P) = "$here/custom dir"; and test -f fzf-called; or return 1
+        rm fzf-called; or return 1
+        set EXPECTED_TYPE f
+        if fe
+            return 1
+        end
+        test -f fzf-called; and test ! -e editor-called; or return 1
+        rm fzf-called; or return 1
+    end
+    set -e CANCEL
+    set -gx EDITOR echo
+    if mkenv
+        return 1
+    end
+    test ! -e .env; or return 1
     echo first > .env.example
+    mkdir existing; or return 1
+    if mkenv .env.example existing
+        return 1
+    end
+    rmdir existing; or return 1
     mkenv; or return 1
     echo second > .env.example
     if mkenv
@@ -118,7 +153,15 @@ function verify --inherit-variable root
     end
     grep -qx "mkenv: fixture" fault.err; or return 1
     test ! -e retry; or return 1
-    test (count .mkenv-*) -eq 0; or return 1
+    test (count .env.mkenv-*) -eq 0; or return 1
+    for sig in SIGTERM SIGHUP
+        string replace 'shutil.copyfileobj(source, target)' "target.write(b\"partial\"); target.flush(); os.kill(os.getpid(), signal.$sig)" -- "$code" > interrupted.fish; or return 1
+        if fish --no-config -c 'source interrupted.fish; and mkenv .env.example retry' 2>interrupt.err
+            return 1
+        end
+        grep -qx "mkenv: interrupted by $sig" interrupt.err; or return 1
+        test ! -e retry; and test (count .env.mkenv-*) -eq 0; or return 1
+    end
     mkenv .env.example retry; or return 1
     # Race two independent creators. Exactly one may claim success.
     for i in 1 2

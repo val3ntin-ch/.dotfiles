@@ -10,18 +10,19 @@
 set -euo pipefail
 # Replace the process before running external programs. Keep the token off
 # argv and the new initial environment, then close the private input descriptor.
-if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-  [[ $GITHUB_TOKEN != *$'\n'* && $GITHUB_TOKEN != *$'\r'* ]] || {
-    echo 'Invalid GITHUB_TOKEN: CR and LF are not allowed' >&2
-    exit 1
-  }
-  export -n GITHUB_TOKEN
-  exec "$BASH" "$0" --read-release-token "$@" 3< <(printf '%s\n' "$GITHUB_TOKEN")
-elif [[ ${1:-} == --read-release-token ]]; then
+if [[ ${1:-} == --read-release-token ]]; then
   unset GITHUB_TOKEN
   IFS= read -r GITHUB_TOKEN <&3 || exit 1
   exec 3<&-
   shift
+elif [[ -n "${GITHUB_TOKEN:-}" ]]; then
+  [[ $GITHUB_TOKEN != *$'\n'* && $GITHUB_TOKEN != *$'\r'* ]] || {
+    echo 'Invalid GITHUB_TOKEN: CR and LF are not allowed' >&2
+    exit 1
+  }
+  unset BASH_ENV
+  export -n GITHUB_TOKEN
+  exec "$BASH" "$0" --read-release-token "$@" 3< <(printf '%s\n' "$GITHUB_TOKEN")
 fi
 export -n GITHUB_TOKEN
 # End token setup

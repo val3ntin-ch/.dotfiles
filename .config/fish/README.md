@@ -409,7 +409,10 @@ destination filesystem with hard-link support. The copy is staged privately
 (mode `0600`, subject to umask) beside the destination and published only
 after the write succeeds. Any existing destination, including a directory
 or dangling symlink, is refused. On filesystems without hard links, such
-as exFAT, creation fails and the source is unchanged.
+as exFAT, creation fails and the source is unchanged. After a forced kill,
+check the destination directory for private staging files named
+`.env.mkenv-*` before staging changes. Other repositories may lack an
+ignore rule for these files.
 
 #### `json [file]`
 Pretty-print JSON from file or stdin, rendered with bat syntax highlighting.

@@ -95,8 +95,12 @@ sed -n '1,/^# End token setup/p' installLinux.sh | sed '/^  IFS= read -r GITHUB_
   [[ -p /dev/fd/3 ]] || exit 1
 ' > "$tmp/token.sh"
 cat >> "$tmp/token.sh" <<'PROBE'
-touch "$HOME/continued"
-[[ $GITHUB_TOKEN == fixture-value && $1 == preserved ]]
+echo ok >> "$HOME/continued"
+if [[ ${NO_TOKEN:-} == yes ]]; then
+  [[ -z "${GITHUB_TOKEN:-}" && $# == "$ARG_COUNT" && ${1:-preserved} == preserved ]]
+else
+  [[ $GITHUB_TOKEN == fixture-value && $# == 1 && $1 == preserved ]]
+fi
 [[ ! -e /dev/fd/3 ]]
 PROBE
 for invalid in $'fixture-value\r' $'fixture-value\ninjected'; do
@@ -107,6 +111,25 @@ done
 GITHUB_TOKEN=fixture-value bash "$tmp/token.sh" preserved
 [[ -f "$HOME/continued" ]]
 
+# Bound re-execution even if an inherited startup file sets the token again.
+cat > "$tmp/startup" <<'ENV'
+[[ ! -e "$HOME/sourced" ]] || exit 99
+touch "$HOME/sourced"
+export GITHUB_TOKEN=fixture-value
+ENV
+rm -f "$HOME/continued"
+BASH_ENV="$tmp/startup" bash "$tmp/token.sh" preserved
+[[ -f $HOME/sourced && $(cat "$HOME/continued") == ok ]]
+(
+  export NO_TOKEN=yes
+  unset GITHUB_TOKEN
+  for mode in unset empty; do
+    if [[ $mode == empty ]]; then export GITHUB_TOKEN=''; fi
+    ARG_COUNT=0 bash "$tmp/token.sh" 3<&-
+    ARG_COUNT=1 bash "$tmp/token.sh" preserved 3<&-
+  done
+)
+
 # Exercise the real metadata request with a fake API, stopping before any download.
 sed -n '/^export -n GITHUB_TOKEN$/p; /^gh_fetch() {/,/^}/p' installLinux.sh > "$tmp/fetch.sh"
 cat > "$tmp/bin/curl" <<'STUB'
@@ -115,6 +138,7 @@ set -eu
 test -z "${GITHUB_TOKEN+x}" || exit 1
 if [ "$1" = -fsSL ]; then
   test "$#" = 4 && test "$2" = https://example.invalid/test && test "$3" = -o || exit 1
+  touch "$HOME/downloaded"
   printf abc > "$4"
   exit 0
 fi
@@ -135,6 +159,7 @@ test "$1" = -w
 test "$2" = '\n%{http_code}'
 test "$3" = https://api.github.com/repos/owner/repo/releases/latest
 echo ok > "$HOME/request"
+if [ "${CURL_FAIL:-}" = yes ]; then exit 22; fi
 if [ -n "${DIGEST:-}" ]; then
   printf '{"assets":[{"name":"test","browser_download_url":"https://example.invalid/test","digest":"sha256:%s"}]}\n' "$DIGEST"
 else
@@ -151,7 +176,7 @@ for mode in yes no; do
     # shellcheck disable=SC1090
     source "$tmp/fetch.sh"
     bash -c 'test -z "${GITHUB_TOKEN+x}"'
-    unset HTTP_STATUS DIGEST
+    unset HTTP_STATUS DIGEST CURL_FAIL
     if gh_fetch owner/repo test "$tmp/out" >/dev/null 2>"$tmp/error"; then exit 1; fi
     grep -q 'no release asset' "$tmp/error"
     if ! command -v sha256sum >/dev/null; then
@@ -169,6 +194,15 @@ for mode in yes no; do
     export HTTP_STATUS=301
     if gh_fetch owner/repo test "$tmp/out" >/dev/null 2>"$tmp/error"; then exit 1; fi
     grep -q 'GitHub API redirect' "$tmp/error"
+    rm -f "$HOME/downloaded" "$HOME/request"
+    export HTTP_STATUS=204
+    if gh_fetch owner/repo test "$tmp/out" >/dev/null 2>"$tmp/error"; then exit 1; fi
+    grep -q 'Release lookup failed for owner/repo (204)' "$tmp/error"
+    [[ -e $HOME/request && ! -e $HOME/downloaded && ! -e $tmp/out ]]
+    rm -f "$HOME/request"
+    export CURL_FAIL=yes
+    if gh_fetch owner/repo test "$tmp/out" >/dev/null 2>"$tmp/error"; then exit 1; fi
+    [[ -e $HOME/request && ! -s $tmp/error && ! -e $HOME/downloaded && ! -e $tmp/out ]]
   )
 done
 
@@ -238,7 +272,7 @@ for reason in expired upgraded; do
   zsh -fc 'source "$1"; _cache_completion fixture-completion; [[ $DOT_COMPLETION == new ]]' -- "$tmp/cache.zsh"
   [[ ! -e $cache.failed && $(grep -c call "$HOME/calls") == 1 ]]
 done
-for path in .env .env.local .env.production nested/.env.production; do
+for path in .env .env.mkenv-temp .env.local .env.production nested/.env.production; do
   git check-ignore -q --no-index "$path"
 done
 for path in .env.template .env.example nested/.env.example nested/.env.template; do
