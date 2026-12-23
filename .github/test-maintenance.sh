@@ -7,6 +7,11 @@ export HOME="$tmp/fixture" XDG_CACHE_HOME="$tmp/cache" XDG_CONFIG_HOME="$tmp/fix
 export XDG_STATE_HOME="$tmp/state" XDG_DATA_HOME="$tmp/data" PATH="$tmp/bin:$PATH"
 export DOTFILES="$PWD" NVIM_LOG_FILE="$tmp/nvim.log"
 unset GIT_CONFIG_GLOBAL
+# The container runs as root, and the fixture HOME hides the runner's Git config.
+# Restrict trust to this checkout and this test process tree.
+if [[ ${GITHUB_ACTIONS:-} == true && ${GITHUB_WORKSPACE:-} == "$PWD" && $EUID == 0 ]]; then
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$PWD"
+fi
 mkdir -p "$HOME"/{a,b,.config/git,.config/nvim} "$tmp/bin" "$XDG_CACHE_HOME/zsh"
 source lib/install-common.sh
 
@@ -234,10 +239,10 @@ for reason in expired upgraded; do
   [[ ! -e $cache.failed && $(grep -c call "$HOME/calls") == 1 ]]
 done
 for path in .env .env.local .env.production nested/.env.production; do
-  git -c safe.directory="$PWD" check-ignore -q --no-index "$path"
+  git check-ignore -q --no-index "$path"
 done
 for path in .env.template .env.example nested/.env.example nested/.env.template; do
-  if git -c safe.directory="$PWD" check-ignore -q --no-index "$path"; then exit 1; fi
+  if git check-ignore -q --no-index "$path"; then exit 1; fi
 done
 
 # A refused or corrupt bootstrap must never reach Fish, even with a preinstalled fisher.
