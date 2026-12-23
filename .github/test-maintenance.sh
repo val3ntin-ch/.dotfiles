@@ -173,6 +173,7 @@ cat > "$tmp/bin/fixture-completion" <<'STUB'
 #!/bin/sh
 echo call >> "$HOME/calls"
 case "$CASE" in
+  INT|TERM|HUP) echo 'export DOT_COMPLETION=partial'; kill -s "$CASE" "$PPID"; exit 0;;
   fail) echo 'export DOT_COMPLETION=broken'; exit 1;;
   empty) exit 0;;
   invalid) echo 'if then';;
@@ -180,7 +181,7 @@ case "$CASE" in
 esac
 STUB
 chmod +x "$tmp/bin/fixture-completion"
-for CASE in fail empty invalid mktemp mv valid; do
+for CASE in INT TERM HUP fail empty invalid mktemp mv valid; do
   export CASE
   rm -f "$cache.failed" "$HOME/calls" "$HOME/stub-calls"
   echo 'export DOT_COMPLETION=good' > "$cache"
@@ -194,6 +195,7 @@ for CASE in fail empty invalid mktemp mv valid; do
   for _ in 1 2; do
     zsh -fc 'source "$1"; _cache_completion fixture-completion; [[ $DOT_COMPLETION == "$2" ]]' -- "$tmp/cache.zsh" "$expected"
   done
+  if [[ $CASE != valid ]]; then [[ -f $cache.failed ]]; fi
   if [[ $CASE != mktemp ]]; then [[ $(grep -c call "$HOME/calls") == 1 ]]; fi
   if [[ $CASE == mktemp || $CASE == mv ]]; then
     [[ $(grep -c call "$HOME/stub-calls") == 1 ]]
@@ -232,10 +234,10 @@ for reason in expired upgraded; do
   [[ ! -e $cache.failed && $(grep -c call "$HOME/calls") == 1 ]]
 done
 for path in .env .env.local .env.production nested/.env.production; do
-  git check-ignore -q --no-index "$path"
+  git -c safe.directory="$PWD" check-ignore -q --no-index "$path"
 done
 for path in .env.template .env.example nested/.env.example nested/.env.template; do
-  if git check-ignore -q --no-index "$path"; then exit 1; fi
+  if git -c safe.directory="$PWD" check-ignore -q --no-index "$path"; then exit 1; fi
 done
 
 # A refused or corrupt bootstrap must never reach Fish, even with a preinstalled fisher.

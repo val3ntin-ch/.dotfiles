@@ -81,3 +81,10 @@ jobs:
 
       - name: Verify
         run: bash .github/check-linux-install.sh
+
+      - name: Exercise helper and maintenance failure paths
+        shell: bash
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          fish --no-config .github/test-fish.fish
+          bash .github/test-maintenance.sh

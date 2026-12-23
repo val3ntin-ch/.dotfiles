@@ -28,15 +28,23 @@ _cache_completion() {
     local -a recent
     recent=("$stamp"(N.mm-5))
     if (( ! $#recent )) || [[ "$bin" -nt "$stamp" ]]; then
-      if tmp=$(command mktemp "$cache.XXXXXXXX" 2>/dev/null) &&
-          "$tool" "$@" > "$tmp" 2>/dev/null && [[ -s "$tmp" ]] &&
-          command zsh -fn "$tmp" 2>/dev/null &&
-          command mv -f "$tmp" "$cache"; then
-        command rm -f "$stamp"
-      else
-        [[ -z "$tmp" ]] || command rm -f "$tmp"
-        command touch "$stamp" 2>/dev/null || true
-      fi
+      # Scope signal handlers to the writer, preserving the interactive shell's traps.
+      (
+        tmp=''
+        cleanup_completion() {
+          [[ -z "$tmp" ]] || command rm -f "$tmp"
+          command touch "$stamp" 2>/dev/null || true
+        }
+        trap 'cleanup_completion; exit 1' INT TERM HUP
+        if tmp=$(command mktemp "$cache.XXXXXXXX" 2>/dev/null) &&
+            "$tool" "$@" > "$tmp" 2>/dev/null && [[ -s "$tmp" ]] &&
+            command zsh -fn "$tmp" 2>/dev/null &&
+            command mv -f "$tmp" "$cache"; then
+          command rm -f "$stamp"
+        else
+          cleanup_completion
+        fi
+      ) || true
     fi
   fi
 
