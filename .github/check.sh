@@ -72,6 +72,9 @@ cp .config/herdr/config.toml "$TMP_HOME/.config/herdr/"
 HOME="$TMP_HOME" XDG_CONFIG_HOME="$TMP_HOME/.config" herdr config check || fail "herdr config check"
 rm -rf "$TMP_HOME/.config/herdr"
 
+section "Neovim environment"
+.github/test-neovim-health.sh || fail "Neovim environment"
+
 section "Updater (mock package managers)"
 .github/test-updater.sh || fail "update.sh"
 

@@ -67,6 +67,8 @@ if ((!CHECK_ONLY)); then
       || note "Lazy restore failed — open nvim and run :Lazy restore"
   fi
 
+  cleanup_empty_nvim_pack
+
   # 6. Restore pinned Yazi plugins. Only update.sh should advance revisions here.
   if have ya; then
     (cd "$HOME/.config/yazi" && limit 120 ya pkg install) && ok "yazi plugins synced" \
@@ -88,12 +90,33 @@ fi
 step "Checks"
 
 # tools — npm globals (codex on Linux) live under fnm's Node
-have fnm && eval "$(fnm env --log-level quiet)"
+have fnm && eval "$(fnm env --shell bash --log-level quiet)"
 n=${#FAILED[@]}
 for c in git stow fish zsh nvim herdr jq fzf zoxide rg fd bat eza lazygit delta yazi starship gh fnm claude codex; do
   have "$c" || bad "$c not found" "$([[ $OS == Darwin ]] && echo ./install.sh || echo ./installLinux.sh)"
 done
 ((${#FAILED[@]} == n)) && ok "all required tools on PATH"
+
+# Optional Neovim features should not block unrelated maintenance.
+soft=$(ulimit -Sn)
+if [[ $soft == unlimited ]] || (( soft >= 8192 )); then
+  ok "open files limit: $soft"
+else
+  note "open files limit $soft (hard $(ulimit -Hn)); restart the shell after updating"
+fi
+if have neovim-node-host || [[ -x "${FNM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/fnm}/aliases/lts-latest/bin/neovim-node-host" ]]; then
+  ok "Neovim Node host available"
+else
+  note "optional Neovim Node host missing — npm install -g neovim"
+fi
+if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/${NVIM_APPNAME:-nvim}/site/pack/core" ]]; then
+  note "native Neovim package directory present; repair only removes empty directories"
+fi
+if [[ $OS == Darwin ]]; then
+  for tool in magick gs mmdc tectonic; do
+    have "$tool" || note "optional image helper $tool missing — check :checkhealth snacks"
+  done
+fi
 
 # agent setup lives in a separate private repo; run its own check if present
 if [[ -x "$HOME/v-dev/agents/doctor.sh" ]]; then
