@@ -85,6 +85,23 @@ grep '^[ ]*alias svim ' .config/fish/conf.d/aliases.fish > "$tmp/alias.fish"
 echo 'svim "test file"' >> "$tmp/alias.fish"
 fish --no-config "$tmp/alias.fish"
 
+# Test the installer with fake credentials before it can modify the system.
+sed -n '1,/^# End token setup/p' installLinux.sh | sed '/^  IFS= read -r GITHUB_TOKEN/i\
+  [[ -p /dev/fd/3 ]] || exit 1
+' > "$tmp/token.sh"
+cat >> "$tmp/token.sh" <<'PROBE'
+touch "$HOME/continued"
+[[ $GITHUB_TOKEN == fixture-value && $1 == preserved ]]
+[[ ! -e /dev/fd/3 ]]
+PROBE
+for invalid in $'fixture-value\r' $'fixture-value\ninjected'; do
+  if GITHUB_TOKEN="$invalid" bash "$tmp/token.sh" preserved >"$tmp/stdout" 2>"$tmp/stderr"; then exit 1; fi
+  [[ ! -s "$tmp/stdout" && ! -e "$HOME/continued" ]]
+  [[ $(cat "$tmp/stderr") == 'Invalid GITHUB_TOKEN: CR and LF are not allowed' ]]
+done
+GITHUB_TOKEN=fixture-value bash "$tmp/token.sh" preserved
+[[ -f "$HOME/continued" ]]
+
 # Exercise the real metadata request with a fake API, stopping before any download.
 sed -n '/^export -n GITHUB_TOKEN$/p; /^gh_fetch() {/,/^}/p' installLinux.sh > "$tmp/fetch.sh"
 cat > "$tmp/bin/curl" <<'STUB'
@@ -101,6 +118,7 @@ if [ "$EXPECT_AUTH" = yes ]; then
   test "$#" = 7
   test "$1 $2 $3 $4" = "-q -fsS -H @-"
   shift 4
+  test -p /dev/fd/0
   read -r line
   test "$line" = "Authorization: Bearer fixture-value" || exit 1
 else

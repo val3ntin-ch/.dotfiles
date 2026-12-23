@@ -11,9 +11,12 @@ set -euo pipefail
 # Replace the process before running external programs. Keep the token off
 # argv and the new initial environment, then close the private input descriptor.
 if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-  [[ $GITHUB_TOKEN != *$'\n'* && $GITHUB_TOKEN != *$'\r'* ]] || exit 1
+  [[ $GITHUB_TOKEN != *$'\n'* && $GITHUB_TOKEN != *$'\r'* ]] || {
+    echo 'Invalid GITHUB_TOKEN: CR and LF are not allowed' >&2
+    exit 1
+  }
   export -n GITHUB_TOKEN
-  exec "$BASH" "$0" --read-release-token "$@" 3<<<"$GITHUB_TOKEN"
+  exec "$BASH" "$0" --read-release-token "$@" 3< <(printf '%s\n' "$GITHUB_TOKEN")
 elif [[ ${1:-} == --read-release-token ]]; then
   unset GITHUB_TOKEN
   IFS= read -r GITHUB_TOKEN <&3 || exit 1
@@ -100,7 +103,7 @@ gh_fetch() {
     auth=(-H @-)
   fi
   local response status
-  response="$(curl -q -fsS ${auth[@]+"${auth[@]}"} -w '\n%{http_code}' <<<"$header" \
+  response="$(printf '%s\n' "$header" | curl -q -fsS ${auth[@]+"${auth[@]}"} -w '\n%{http_code}' \
     "https://api.github.com/repos/$repo/releases/latest")" || return 1
   status="${response##*$'\n'}"
   case "$status" in
