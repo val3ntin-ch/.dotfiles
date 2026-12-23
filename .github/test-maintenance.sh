@@ -98,12 +98,19 @@ if [ "$1" = -fsSL ]; then
 fi
 case "$*" in *fixture-value*) exit 1;; esac
 if [ "$EXPECT_AUTH" = yes ]; then
-  test "$3" = -H && test "$4" = @- || exit 1
+  test "$#" = 7
+  test "$1 $2 $3 $4" = "-q -fsS -H @-"
+  shift 4
   read -r line
   test "$line" = "Authorization: Bearer fixture-value" || exit 1
 else
-  test "$#" = 5 || exit 1
+  test "$#" = 5
+  test "$1 $2" = "-q -fsS"
+  shift 2
 fi
+test "$1" = -w
+test "$2" = '\n%{http_code}'
+test "$3" = https://api.github.com/repos/owner/repo/releases/latest
 echo ok > "$HOME/request"
 if [ -n "${DIGEST:-}" ]; then
   printf '{"assets":[{"name":"test","browser_download_url":"https://example.invalid/test","digest":"sha256:%s"}]}\n' "$DIGEST"
@@ -177,6 +184,19 @@ for CASE in fail empty invalid mktemp mv valid; do
   grep -qx "export DOT_COMPLETION=$expected" "$cache"
   if compgen -G "$cache.????????" >/dev/null; then exit 1; fi
 done
+# A newly created but empty cache still needs a refresh.
+touch -t 200201010101 "$tmp/bin/fixture-completion"
+: > "$cache"
+export CASE=valid
+zsh -fc 'source "$1"; _cache_completion fixture-completion; [[ $DOT_COMPLETION == new ]]' -- "$tmp/cache.zsh"
+grep -qx 'export DOT_COMPLETION=new' "$cache"
+rm -f "$cache" "$HOME/calls"
+export CASE=fail
+for _ in 1 2; do
+  zsh -fc 'source "$1"; _cache_completion fixture-completion; [[ -z $DOT_COMPLETION ]]' -- "$tmp/cache.zsh"
+done
+[[ ! -e $cache && -e $cache.failed && $(grep -c call "$HOME/calls") == 1 ]]
+
 # Exercise both ways to leave cooldown without sleeping.
 export CASE=valid
 for reason in expired upgraded; do
@@ -213,5 +233,25 @@ done
   if fish_plugins 2>"$tmp/error"; then exit 1; fi
   grep -q 'Fisher bootstrap checksum mismatch' "$tmp/error"
   [[ ! -e $tmp/unexpected ]]
+  # Use a harmless synthetic function in place of remote code.
+  curl() {
+    [[ $1 == -q && $2 == -fsS && $7 == -o ]] || return 1
+    printf '%s\n' "$8" > "$tmp/bootstrap-path"
+    echo 'function fisher; echo "$argv" > "$HOME/fisher-args"; return "$FISHER_RC"; end' > "$8"
+  }
+  sha256sum() {
+    cat >/dev/null
+    echo '59640d07bda182f2ad0fdfe9dc8a799fb79f46e6e5fc460354ffe2e21f759688  -'
+  }
+  unset -f fish
+  for FISHER_RC in 0 7; do
+    export FISHER_RC
+    rm -f "$HOME/fisher-args"
+    rc=0
+    fish_plugins || rc=$?
+    [[ $rc == "$FISHER_RC" ]]
+    grep -qx update "$HOME/fisher-args"
+    [[ ! -e $(cat "$tmp/bootstrap-path") ]]
+  done
 )
 echo 'Maintenance checks passed'

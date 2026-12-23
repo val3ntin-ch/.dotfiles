@@ -8,10 +8,20 @@
 #   LOGIN_SHELL=zsh|fish|none   default zsh (none = don't chsh, e.g. containers)
 #   DESKTOP=auto|1|0            Ghostty + Nerd Fonts; auto = only with a GUI session
 set -euo pipefail
-# Keep the token available to gh_fetch without exporting it to package installers.
-# This stops normal inheritance only. A same-user process may still read
-# the initial environment. Never pass a personal token to upstream installers.
+# Replace the process before running external programs. Keep the token off
+# argv and the new initial environment, then close the private input descriptor.
+if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+  [[ $GITHUB_TOKEN != *$'\n'* && $GITHUB_TOKEN != *$'\r'* ]] || exit 1
+  export -n GITHUB_TOKEN
+  exec "$BASH" "$0" --read-release-token "$@" 3<<<"$GITHUB_TOKEN"
+elif [[ ${1:-} == --read-release-token ]]; then
+  unset GITHUB_TOKEN
+  IFS= read -r GITHUB_TOKEN <&3 || exit 1
+  exec 3<&-
+  shift
+fi
 export -n GITHUB_TOKEN
+# End token setup
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/install-common.sh

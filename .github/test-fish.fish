@@ -13,7 +13,11 @@ function git
 end
 # Reproduce the interactive alias. Machine-readable paths must bypass it.
 alias fd 'command fd --color=always'
-printf '%s\n' '#!/bin/sh' 'test "$1" = --color=never || exit 1' 'while [ "$#" -gt 2 ]; do shift; done' 'test "$1" = . && echo "$2"' > fd
+printf '%s\n' '#!/bin/sh' 'set -eu' \
+    'test "$1" = --color=never && test "$2" = --type && test "$3" = "$EXPECTED_TYPE" || exit 1' \
+    'shift 3' 'test "$1 $2 $3 $4 $5 $6" = "--hidden --follow --exclude .git --exclude node_modules"' \
+    'shift 6' 'if [ "$EXPECTED_TYPE" = d ]; then test "$1 $2" = "--exclude .cache"; shift 2; fi' \
+    'test "$#" = 3' 'test "$1" = --' 'test "$2" = .' 'echo "$3"' > fd
 chmod +x fd; or exit 1
 set -gx PATH "$fixture" $PATH
 function fzf
@@ -43,13 +47,17 @@ function verify --inherit-variable root
     set -e FAIL_EZA
     test -f fallback; or return 1
     test (pwd -P) = "$here"; or return 1
+    set -lx EXPECTED_TYPE d
     fcd; or return 1
     test (pwd -P) = "$here"; or return 1
     set -gx EDITOR echo
+    set EXPECTED_TYPE f
     test (fe) = .; or return 1
     for prefix in -dir +dir
         mkdir -- "$prefix"; or return 1
+        set EXPECTED_TYPE f
         test (fe "$prefix") = "./$prefix"; or return 1
+        set EXPECTED_TYPE d
         fcd "$prefix"; or return 1
         test (pwd -P) = "$here/$prefix"; or return 1
         cd ..; or return 1
@@ -70,6 +78,7 @@ function verify --inherit-variable root
     fcd 'custom dir'; or return 1
     test (pwd -P) = "$here/custom dir"; or return 1
     set -gx EDITOR echo
+    set EXPECTED_TYPE f
     test (fe 'custom file') = 'custom file'; or return 1
     echo first > .env.example
     mkenv; or return 1

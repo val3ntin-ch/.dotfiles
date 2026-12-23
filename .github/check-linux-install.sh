@@ -29,6 +29,20 @@ for p in agents lib installLinux.sh .github; do
   [[ -e "$HOME/$p" ]] && fail "repo-only path stowed into HOME: $p"
 done
 
+fish -c 'functions -q fisher; and fisher list | string match -q "jorgebucaran/fisher*"' \
+  && ok "Fisher installed" || fail "Fisher missing"
+
+# Exercise the exact installer preamble with a disposable credential.
+probe=$(mktemp) || exit 1
+trap 'rm -f "$probe"' EXIT
+sed -n '1,/^# End token setup/p' installLinux.sh > "$probe"
+cat >> "$probe" <<'PROBE'
+[[ $GITHUB_TOKEN == fixture-value && $1 == preserved ]]
+[[ ! -e /proc/$$/fd/3 ]]
+bash -c 'set -e; test -z "${GITHUB_TOKEN+x}"; test -r "/proc/$PPID/environ"; if grep -azq "^GITHUB_TOKEN=fixture-value" "/proc/$PPID/environ"; then exit 1; fi'
+PROBE
+GITHUB_TOKEN=fixture-value bash "$probe" preserved && ok "token isolation" || fail "token isolation"
+
 # fresh login shells must load the env (PATH, EDITOR, telemetry opt-outs)
 for sh in zsh fish; do
   out="$(env -i HOME="$HOME" USER="${USER:-$(id -un)}" PATH=/usr/bin:/bin TERM=dumb "$(command -v "$sh")" -l -c \

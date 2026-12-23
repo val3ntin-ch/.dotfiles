@@ -72,12 +72,12 @@ jobs:
       - name: Install (first run)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash ./installLinux.sh
+        run: exec bash ./installLinux.sh
 
       - name: Install (rerun)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash ./installLinux.sh
+        run: exec bash ./installLinux.sh
 
       - name: Verify
         run: bash .github/check-linux-install.sh
