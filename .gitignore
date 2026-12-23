@@ -91,3 +91,6 @@
 
 # ── Claude Code — machine-local permissions ──────────────────────────────────
 .claude/settings.local.json
+
+# Fisher generated installation records
+.config/fish/fisher_records
