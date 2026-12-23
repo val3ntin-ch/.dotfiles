@@ -72,9 +72,12 @@ cp .config/herdr/config.toml "$TMP_HOME/.config/herdr/"
 HOME="$TMP_HOME" XDG_CONFIG_HOME="$TMP_HOME/.config" herdr config check || fail "herdr config check"
 rm -rf "$TMP_HOME/.config/herdr"
 
+section "Updater (mock package managers)"
+.github/test-updater.sh || fail "update.sh"
+
 section "Stow into a fresh HOME"
 if stow --target="$TMP_HOME" --restow . 2>&1; then
-  for p in lib doctor.sh install.sh installLinux.sh .github README.md; do
+  for p in lib doctor.sh update.sh install.sh installLinux.sh .github README.md; do
     [[ -e "$TMP_HOME/$p" ]] && fail "stow leaked repo-only path into HOME: $p"
   done
   [[ -L "$TMP_HOME/.zshenv" ]] || fail "stow did not link ~/.zshenv"
