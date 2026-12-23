@@ -5,7 +5,7 @@ function fe -d "Fuzzy find file, open in \$EDITOR"
         --exclude .git --exclude node_modules \
         -- . "$root" 2>/dev/null \
         | fzf \
-            --preview='bat --color=always --style=numbers,changes --line-range=:80 {}' \
+            --preview='bat --color=always --style=numbers,changes --line-range=:80 -- {}' \
             --preview-window='right:55%' \
             --prompt='edit ❯ ')
     test -n "$file"; or return 1

@@ -17,6 +17,7 @@ printf '%s\n' '#!/bin/sh' 'test "$1" = --color=never || exit 1' 'while [ "$#" -g
 chmod +x fd; or exit 1
 set -gx PATH "$fixture" $PATH
 function fzf
+    string match -q -- '--preview=* -- {}' $argv; or return 1
     cat
 end
 function eza
@@ -95,11 +96,12 @@ function verify --inherit-variable root
     test (cat collision) = keep; or return 1
     rm "$here/python3"
     set -l code (string collect < "$root/.config/fish/functions/mkenv.fish")
-    set code (string replace 'shutil.copyfileobj(source, target)' 'target.write(b"partial"); raise OSError("fixture")' -- "$code")
-    printf '%s\n' "$code" > fault.fish
-    if fish --no-config -c 'source fault.fish; mkenv .env.example retry' 2>/dev/null
+    string replace 'shutil.copyfileobj(source, target)' 'target.write(b"partial"); raise OSError("fixture")' -- "$code" > fault.fish; or return 1
+    fish --no-config --no-execute fault.fish; or return 1
+    if fish --no-config -c 'source fault.fish; and mkenv .env.example retry' 2>fault.err
         return 1
     end
+    grep -qx "mkenv: fixture" fault.err; or return 1
     test ! -e retry; or return 1
     test (count .mkenv-*) -eq 0; or return 1
     mkenv .env.example retry; or return 1
