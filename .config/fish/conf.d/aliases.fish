@@ -3,7 +3,7 @@ if status is-interactive
 
     # ── Editor ────────────────────────────────────────────────────────────────
     command -q nvim; and alias vim nvim; and alias vi nvim; and alias nv nvim; and alias v nvim
-    alias svim 'sudo -E nvim'
+    alias svim 'SUDO_EDITOR=nvim sudoedit'
     alias inv 'nvim (fzf -m --preview="bat --color=always {}")'
 
     # ── bat ───────────────────────────────────────────────────────────────────

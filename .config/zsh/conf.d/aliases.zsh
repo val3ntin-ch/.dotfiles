@@ -103,8 +103,8 @@ alias vi='nvim'
 alias vim='nvim'
 alias nv='nvim'
 
-# Open with sudo but preserve your nvim config
-alias svim='sudo -E nvim'
+# Edit a temporary copy as the invoking user
+alias svim='SUDO_EDITOR=nvim sudoedit'
 
 # ══════════════════════════════════════════════════════════════════════════════
 # GIT — the full 2026 workflow

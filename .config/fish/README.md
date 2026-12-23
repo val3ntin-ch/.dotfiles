@@ -150,7 +150,7 @@ always prefix with `command` inside the alias body to avoid infinite recursion.
 | Alias | Expands to |
 |-------|-----------|
 | `v`, `vi`, `vim`, `nv` | `nvim` |
-| `svim` | `sudo -E nvim` (preserves your nvim config) |
+| `svim` | `SUDO_EDITOR=nvim sudoedit` (preserves your nvim config) |
 | `inv` | `nvim (fzf -m --preview="bat --color=always {}")` |
 
 #### bat (replaces cat)
