@@ -91,6 +91,11 @@ cat > "$tmp/bin/curl" <<'STUB'
 #!/bin/sh
 set -eu
 test -z "${GITHUB_TOKEN+x}" || exit 1
+if [ "$1" = -fsSL ]; then
+  test "$#" = 4 && test "$2" = https://example.invalid/test && test "$3" = -o || exit 1
+  printf abc > "$4"
+  exit 0
+fi
 case "$*" in *fixture-value*) exit 1;; esac
 if [ "$EXPECT_AUTH" = yes ]; then
   test "$3" = -H && test "$4" = @- || exit 1
@@ -100,7 +105,11 @@ else
   test "$#" = 5 || exit 1
 fi
 echo ok > "$HOME/request"
-echo '{"assets":[]}'
+if [ -n "${DIGEST:-}" ]; then
+  printf '{"assets":[{"name":"test","browser_download_url":"https://example.invalid/test","digest":"sha256:%s"}]}\n' "$DIGEST"
+else
+  echo '{"assets":[]}'
+fi
 echo "${HTTP_STATUS:-200}"
 STUB
 chmod +x "$tmp/bin/curl"
@@ -112,10 +121,23 @@ for mode in yes no; do
     # shellcheck disable=SC1090
     source "$tmp/fetch.sh"
     bash -c 'test -z "${GITHUB_TOKEN+x}"'
-    if gh_fetch owner/repo test "$tmp/out" 2>/dev/null; then exit 1; fi
+    unset HTTP_STATUS DIGEST
+    if gh_fetch owner/repo test "$tmp/out" >/dev/null 2>"$tmp/error"; then exit 1; fi
+    grep -q 'no release asset' "$tmp/error"
+    if ! command -v sha256sum >/dev/null; then
+      sha256sum() { shasum -a 256 -c - >/dev/null; }
+    fi
+    export DIGEST=ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+    [[ $(gh_fetch owner/repo test "$tmp/out") == test ]]
+    [[ $(cat "$tmp/out") == abc ]]
+    export DIGEST=${DIGEST%?}0
+    if gh_fetch owner/repo test "$tmp/out" >/dev/null 2>"$tmp/error"; then exit 1; fi
+    grep -q 'CHECKSUM MISMATCH' "$tmp/error"
+    [[ ! -e $tmp/out ]]
+    unset DIGEST
     grep -qx ok "$HOME/request"
     export HTTP_STATUS=301
-    if gh_fetch owner/repo test "$tmp/out" 2>"$tmp/error"; then exit 1; fi
+    if gh_fetch owner/repo test "$tmp/out" >/dev/null 2>"$tmp/error"; then exit 1; fi
     grep -q 'GitHub API redirect' "$tmp/error"
   )
 done
@@ -171,6 +193,25 @@ for reason in expired upgraded; do
   zsh -fc 'source "$1"; _cache_completion fixture-completion; [[ $DOT_COMPLETION == new ]]' -- "$tmp/cache.zsh"
   [[ ! -e $cache.failed && $(grep -c call "$HOME/calls") == 1 ]]
 done
-git check-ignore -q --no-index .env.production
-if git check-ignore -q --no-index .env.example; then exit 1; fi
+for path in .env .env.local .env.production nested/.env.production; do
+  git check-ignore -q --no-index "$path"
+done
+for path in .env.template .env.example nested/.env.example nested/.env.template; do
+  if git check-ignore -q --no-index "$path"; then exit 1; fi
+done
+
+# A refused or corrupt bootstrap must never reach Fish, even with a preinstalled fisher.
+(
+  step() { :; }
+  fish() { touch "$tmp/unexpected"; }
+  curl() { return 22; }
+  if fish_plugins; then exit 1; fi
+  curl() {
+    while [[ $# -gt 1 && $1 != -o ]]; do shift; done
+    echo invalid > "$2"
+  }
+  if fish_plugins 2>"$tmp/error"; then exit 1; fi
+  grep -q 'Fisher bootstrap checksum mismatch' "$tmp/error"
+  [[ ! -e $tmp/unexpected ]]
+)
 echo 'Maintenance checks passed'

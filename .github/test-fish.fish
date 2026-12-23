@@ -20,21 +20,39 @@ function fzf
     cat
 end
 function eza
+    set -q FAIL_EZA; and return 1
     echo listed > listed
     return 0
+end
+function ls
+    test "$argv[1]" = -la; or return 1
+    echo listed > fallback
 end
 function verify --inherit-variable root
     set -l here (pwd -P)
     if cl missing-directory 2>/dev/null
         return 1
     end
-    test ! -e listed; and test (pwd -P) = "$here"; or return 1
+    test ! -e fallback; and test ! -e listed; and test (pwd -P) = "$here"; or return 1
     cl; or return 1
+    test -f listed; or return 1
+    rm listed
+    set -g FAIL_EZA 1
+    cl; or return 1
+    set -e FAIL_EZA
+    test -f fallback; or return 1
     test (pwd -P) = "$here"; or return 1
     fcd; or return 1
     test (pwd -P) = "$here"; or return 1
     set -gx EDITOR echo
     test (fe) = .; or return 1
+    for prefix in -dir +dir
+        mkdir -- "$prefix"; or return 1
+        test (fe "$prefix") = "./$prefix"; or return 1
+        fcd "$prefix"; or return 1
+        test (pwd -P) = "$here/$prefix"; or return 1
+        cd ..; or return 1
+    end
     gclone https://github.com/org/project.git/; or return 1
     test (pwd -P) = "$here/project"; or return 1
     cd ..; or return 1

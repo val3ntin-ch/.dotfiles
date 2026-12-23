@@ -8,5 +8,7 @@ function fe -d "Fuzzy find file, open in \$EDITOR"
             --preview='bat --color=always --style=numbers,changes --line-range=:80 {}' \
             --preview-window='right:55%' \
             --prompt='edit ❯ ')
-    test -n "$file"; and $EDITOR $file
+    test -n "$file"; or return 1
+    string match -qr '^[+-]' -- "$file"; and set file "./$file"
+    $EDITOR "$file"
 end
