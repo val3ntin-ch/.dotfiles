@@ -80,7 +80,12 @@ jobs:
         run: exec bash ./installLinux.sh
 
       - name: Verify
-        run: bash .github/check-linux-install.sh
+        shell: bash
+        run: |
+          scratch=$(mktemp -d)
+          trap 'rm -rf "$scratch"' EXIT
+          cd "$scratch"
+          bash "$GITHUB_WORKSPACE/.github/check-linux-install.sh"
 
       - name: Exercise helper and maintenance failure paths
         shell: bash

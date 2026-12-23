@@ -90,6 +90,16 @@ grep '^[ ]*alias svim ' .config/fish/conf.d/aliases.fish > "$tmp/alias.fish"
 echo 'svim "test file"' >> "$tmp/alias.fish"
 fish --no-config "$tmp/alias.fish"
 
+# Missing or incomplete source must fail before any installer code can run.
+mkdir -p "$tmp/broken/.github"
+cp .github/check-linux-install.sh "$tmp/broken/.github/"
+for mode in missing truncated; do
+  if [[ $mode == truncated ]]; then echo 'touch "$HOME/unexpected"' > "$tmp/broken/installLinux.sh"; fi
+  if (cd "$tmp" && bash "$tmp/broken/.github/check-linux-install.sh") >"$tmp/log" 2>&1; then exit 1; fi
+  grep -Fxq 'Cannot extract installer token setup' "$tmp/log"
+  [[ ! -e $HOME/unexpected ]]
+done
+
 # Test the installer with fake credentials before it can modify the system.
 sed -n '1,/^# End token setup/p' installLinux.sh | sed '/^  IFS= read -r GITHUB_TOKEN/i\
   [[ -p /dev/fd/3 ]] || exit 1
