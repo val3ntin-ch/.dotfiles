@@ -197,10 +197,10 @@ render() {
   # HERDR_CLI_WIDTH: fixed table width, used by the tests
   if [[ $2 == table && $3 == false ]]; then
     if [[ -n ${HERDR_CLI_WIDTH:-} ]]; then width=$HERDR_CLI_WIDTH
-    elif [[ $TTY == true ]]; then width="$(tput cols 2>/dev/null || echo 0)"; fi
+    elif [[ $TTY == true ]]; then width="$({ stty size </dev/tty; } 2>/dev/null | cut -d' ' -f2)"; fi
   fi
   jq -r --arg kind "$1" --arg format "$2" --argjson full "$3" --argjson states "$4" \
-    --argjson color "$color" --argjson max_width "$width" --arg home "$HOME" \
+    --argjson color "$color" --argjson max_width "${width:-0}" --arg home "$HOME" \
     -f "$(dirname "$SELF")/cli.jq" "$5"
 }
 
@@ -380,13 +380,15 @@ cmd_lab() {
   while (($#)); do
     case $1 in
       -h | --help) usage lab; return 0 ;;
-      --then) next="${2:-}"; shift ;;
-      --after) after="${2:-}"; shift ;;
+      --then | --after)
+        [[ -n ${2:-} ]] || die "$1 needs a value (see herdr-lab-agent --help)" 2
+        if [[ $1 == --then ]]; then next="$2"; else after="$2"; fi
+        shift ;;
       -*) die "unknown option $1 (see herdr-lab-agent --help)" 2 ;;
       *) if [[ -z $state ]]; then state="$1"; elif [[ -z $name ]]; then name="$1"
          else die "too many arguments (see herdr-lab-agent --help)" 2; fi ;;
     esac
-    shift || break
+    shift
   done
   [[ -n $state && -n $name ]] || { usage lab >&2; return 2; }
   case $state in

@@ -55,7 +55,7 @@ sessions "$(session default true true)" "$(session work false true)" "$(session 
 cat > "$FIX/default.json" <<JSON
 {"result":{"snapshot":{
  "workspaces":[{"workspace_id":"w1","label":"web app","number":1,"tab_count":2,"pane_count":3,"agent_status":"blocked"},
-               {"workspace_id":"w2","label":"日本語 🚀","number":2,"tab_count":1,"pane_count":1,"agent_status":"unknown"}],
+               {"workspace_id":"w2","label":"日本語 ✅","number":2,"tab_count":1,"pane_count":1,"agent_status":"unknown"}],
  "tabs":[{"tab_id":"w1:t1","workspace_id":"w1","label":"code","pane_count":2,"agent_status":"blocked"},
          {"tab_id":"w1:t2","workspace_id":"w1","label":"tests","pane_count":1,"agent_status":"working"},
          {"tab_id":"w2:t1","workspace_id":"w2","label":"1","pane_count":1,"agent_status":"unknown"}],
@@ -103,7 +103,7 @@ run agents --session work; is "--session equals the argument" "$out" "$positiona
 echo "── workspaces, tabs, panes"
 run workspaces
 has "workspace row" "$out" "default  web app    2     3      blocked"
-has "wide characters stay aligned" "$out" "日本語 🚀  1     1      -"
+has "wide characters stay aligned" "$out" "日本語 ✅  1     1      -"
 run tabs; has "tab row" "$out" "default  web app    tests  1      working"
 run panes
 has "pane label" "$out" "w1:p2 right"
@@ -128,6 +128,15 @@ pty() {
 }
 has "colour on a terminal" "$(TERM=xterm-256color pty "$CLI" agents)" $'\e[31m'
 hasnt "NO_COLOR" "$(NO_COLOR=1 TERM=xterm-256color pty "$CLI" agents)" $'\e[31m'
+
+for cols in 60 150; do
+  out="$(NO_COLOR=1 TERM=xterm-256color pty sh -c "stty cols $cols; exec '$CLI' agents 2>/dev/null" | tr -d '\r')"
+  longest="$(jq -Rrs 'split("\n") | map(length) | max' <<<"$out")"
+  case $cols in
+    60) if ((longest > 40 && longest <= 60)); then pass "narrow terminal"; else flunk "narrow terminal (60 columns, got $longest)"; fi ;;
+    150) has "wide terminal shortens nothing" "$out" "/srv/a/very/long/directory/that/does/not/fit/project" ;;
+  esac
+done
 
 echo "── all sessions"
 : > "$FIX/calls"
@@ -216,9 +225,9 @@ err="$(PATH="$tmp/nofzf" "$CLI" agents 2>&1)"; is "no herdr: exit 1" "$?" 1; has
 
 echo "── lab agent refuses"
 "$CLI" lab blocked demo 2>/dev/null; is "outside herdr" "$?" 1
-for args in "done demo" "blocked" "blocked Bad!" "working demo --then idle" "working demo --then done --after 3"; do
+for args in "done demo" "blocked" "blocked Bad!" "working demo --then idle" "working demo --then" "working demo --after" "working demo --then done --after 3"; do
   # shellcheck disable=SC2086 # split on purpose
-  HERDR_ENV=1 HERDR_PANE_ID=w1:p1 "$CLI" lab $args 2>/dev/null
+  HERDR_ENV=1 HERDR_PANE_ID=w1:p1 perl -e 'alarm 5; exec @ARGV' "$CLI" lab $args >/dev/null 2>&1
   is "wrong usage: $args" "$?" 2
 done
 

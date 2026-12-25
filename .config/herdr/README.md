@@ -76,7 +76,7 @@ pane is identified by session **and** pane id.
 | 0 | worked; an empty list is also 0 |
 | 1 | failed: unknown or stopped session, herdr error |
 | 2 | wrong option or argument |
-| 3 | some sessions are shown, others failed (named on stderr) |
+| 3 | lists: some sessions are shown, others failed (named on stderr). `hgo` prints the same warning, but returns 0 when it takes you there |
 | 130 | picker cancelled |
 
 ## Agent states

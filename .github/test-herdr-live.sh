@@ -93,6 +93,12 @@ if command -v fzf >/dev/null; then
   pick "$main" "$low"
   H pane send-keys "$main" enter >/dev/null
   soon "a plain pane inside a split" focused default "$low"
+  H tab focus "${main%%:*}:t1" >/dev/null
+  H pane zoom "$right" --on >/dev/null
+  pick "$main" "$low"
+  H pane send-keys "$main" enter >/dev/null
+  soon "a plain pane behind a zoomed one" focused default "$low"
+  H pane zoom "$low" --off >/dev/null
   pick "$main" "default tests"
   H pane send-keys "$main" enter >/dev/null
   soon "another tab" focused default "$tab2"
