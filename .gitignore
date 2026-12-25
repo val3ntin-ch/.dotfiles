@@ -79,8 +79,9 @@
 # 1Password CLI session
 .config/op/
 **/.env
-**/.env.local
-**/.env.*.local
+**/.env.*
+!**/.env.example
+!**/.env.template
 *.secret
 *.secrets
 # may contain registry auth tokens

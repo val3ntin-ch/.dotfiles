@@ -19,9 +19,10 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install tools
         env:
@@ -50,7 +51,6 @@ jobs:
     env:
       LOGIN_SHELL: none
       DESKTOP: "0"
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       # git must exist before checkout, or the action downloads a tarball with
       # no .git — the installer stows from `git ls-files` (a real clone has it)
@@ -61,17 +61,35 @@ jobs:
           elif command -v pacman >/dev/null; then pacman -Sy --noconfirm --needed git
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
       # workspace is owned by the runner user, the container runs as root
       - name: Trust workspace
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Install (first run)
-        run: bash ./installLinux.sh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: exec bash ./installLinux.sh
 
       - name: Install (rerun)
-        run: bash ./installLinux.sh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: exec bash ./installLinux.sh
 
       - name: Verify
-        run: bash .github/check-linux-install.sh
+        shell: bash
+        run: |
+          scratch=$(mktemp -d)
+          trap 'rm -rf "$scratch"' EXIT
+          cd "$scratch"
+          bash "$GITHUB_WORKSPACE/.github/check-linux-install.sh"
+
+      - name: Exercise helper and maintenance failure paths
+        shell: bash
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          fish --no-config .github/test-fish.fish
+          bash .github/test-maintenance.sh
