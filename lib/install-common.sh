@@ -83,13 +83,25 @@ set_login_shell() {
   fi
 }
 
-fish_plugins() {
+fish_plugins() (
   step "Fish plugins"
-  fish -c "
-    curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source
-    fisher update
-  "
-}
+  local bootstrap revision checksum
+  bootstrap=$(mktemp) || return 1
+  trap 'rm -f "$bootstrap"' EXIT
+  revision=a6bf0e5b9e356d57d666bc6def114f16f1e5e209 # Fisher 4.4.5
+  checksum=59640d07bda182f2ad0fdfe9dc8a799fb79f46e6e5fc460354ffe2e21f759688
+  curl -q -fsS --retry 3 --max-time 45 -o "$bootstrap" \
+    "https://raw.githubusercontent.com/jorgebucaran/fisher/$revision/functions/fisher.fish" || return 1
+  local actual
+  if command -v sha256sum >/dev/null; then
+    actual=$(sha256sum < "$bootstrap") || return 1
+  else
+    actual=$(shasum -a 256 < "$bootstrap") || return 1
+  fi
+  [[ ${actual%% *} == "$checksum" ]] || { echo "Fisher bootstrap checksum mismatch" >&2; return 1; }
+  # The bootstrap is pinned. Individual plugins still follow fish_plugins.
+  fish -c 'source "$argv[1]"; and fisher update' "$bootstrap"
+)
 
 herdr_integrations() {
   step "Herdr agent integrations"

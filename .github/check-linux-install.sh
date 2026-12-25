@@ -2,6 +2,16 @@
 # Verifies installLinux.sh produced a working setup. CI runs it inside each
 # distro container after the install; also usable on a real Linux machine.
 set -uo pipefail
+# Extract only the token setup, even when called outside the checkout.
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P) || exit 1
+probe=$(mktemp) || exit 1
+trap 'rm -f "$probe"' EXIT
+if ! sed -n '1,/^# End token setup$/p' "$root/installLinux.sh" > "$probe" ||
+    ! grep -Fxq '# End token setup' "$probe"; then
+  echo 'Cannot extract installer token setup' >&2
+  exit 1
+fi
+
 FAILED=()
 fail() { printf '\033[1;31m✗ %s\033[0m\n' "$1"; FAILED+=("$1"); }
 ok() { printf '\033[1;32m✓ %s\033[0m\n' "$1"; }
@@ -28,6 +38,16 @@ herdr config check >/dev/null && ok "herdr config" || fail "herdr config check"
 for p in agents lib installLinux.sh .github; do
   [[ -e "$HOME/$p" ]] && fail "repo-only path stowed into HOME: $p"
 done
+
+fish -c 'functions -q fisher; and fisher list | string match -q "jorgebucaran/fisher*"' \
+  && ok "Fisher installed" || fail "Fisher missing"
+
+cat >> "$probe" <<'PROBE' || exit 1
+[[ $GITHUB_TOKEN == fixture-value && $1 == preserved ]]
+[[ ! -e /proc/$$/fd/3 ]]
+bash -c 'set -e; test -z "${GITHUB_TOKEN+x}"; test -r "/proc/$PPID/environ"; if grep -azq "^GITHUB_TOKEN=fixture-value" "/proc/$PPID/environ"; then exit 1; fi'
+PROBE
+GITHUB_TOKEN=fixture-value bash "$probe" preserved && ok "token isolation" || fail "token isolation"
 
 # fresh login shells must load the env (PATH, EDITOR, telemetry opt-outs)
 for sh in zsh fish; do

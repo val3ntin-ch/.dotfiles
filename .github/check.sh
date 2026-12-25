@@ -29,6 +29,8 @@ while IFS= read -r -d '' f; do
   fish --no-execute "$f" || fail "fish syntax: $f"
 done < <(tracked '*.fish')
 
+fish --no-config .github/test-fish.fish || fail "Fish helper regressions"
+
 section "Lua syntax"
 while IFS= read -r -d '' f; do
   luac -p "$f" || fail "lua syntax: $f"

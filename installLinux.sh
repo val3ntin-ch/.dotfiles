@@ -8,6 +8,24 @@
 #   LOGIN_SHELL=zsh|fish|none   default zsh (none = don't chsh, e.g. containers)
 #   DESKTOP=auto|1|0            Ghostty + Nerd Fonts; auto = only with a GUI session
 set -euo pipefail
+# Replace the process before running external programs. Keep the token off
+# argv and the new initial environment, then close the private input descriptor.
+if [[ ${1:-} == --read-release-token ]]; then
+  unset GITHUB_TOKEN
+  IFS= read -r GITHUB_TOKEN <&3 || exit 1
+  exec 3<&-
+  shift
+elif [[ -n "${GITHUB_TOKEN:-}" ]]; then
+  [[ $GITHUB_TOKEN != *$'\n'* && $GITHUB_TOKEN != *$'\r'* ]] || {
+    echo 'Invalid GITHUB_TOKEN: CR and LF are not allowed' >&2
+    exit 1
+  }
+  unset BASH_ENV
+  export -n GITHUB_TOKEN
+  exec "$BASH" "$0" --read-release-token "$@" 3< <(printf '%s\n' "$GITHUB_TOKEN")
+fi
+export -n GITHUB_TOKEN
+# End token setup
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/install-common.sh
@@ -79,9 +97,23 @@ link() { ln -sf "$1" "$BIN/$(basename "${2:-$1}")"; }
 # Uses GITHUB_TOKEN when set (CI rate limits).
 gh_fetch() {
   local repo="$1" pattern="$2" dest="$3" auth=() meta url digest
-  [[ -n "${GITHUB_TOKEN:-}" ]] && auth=(-H "Authorization: Bearer $GITHUB_TOKEN")
-  meta="$(curl -fsSL "${auth[@]}" "https://api.github.com/repos/$repo/releases/latest" \
-    | jq -c --arg re "$pattern" '[.assets[] | select(.name | test($re; "i"))][0] // empty')"
+  # Keep the header off the process command line. Send only to the API host.
+  local header=''
+  if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+    header="Authorization: Bearer $GITHUB_TOKEN"
+    auth=(-H @-)
+  fi
+  local response status
+  response="$(printf '%s\n' "$header" | curl -q -fsS ${auth[@]+"${auth[@]}"} -w '\n%{http_code}' \
+    "https://api.github.com/repos/$repo/releases/latest")" || return 1
+  status="${response##*$'\n'}"
+  case "$status" in
+    200) ;;
+    3??) echo "GitHub API redirect for $repo ($status). Check the upstream repository name." >&2; return 1 ;;
+    *) echo "Release lookup failed for $repo ($status)" >&2; return 1 ;;
+  esac
+  meta="$(jq -c --arg re "$pattern" '[.assets[] | select(.name | test($re; "i"))][0] // empty' \
+    <<<"${response%$'\n'*}")" || return 1
   [[ -n "$meta" ]] || { echo "  no release asset of $repo matches $pattern" >&2; return 1; }
   url="$(jq -r .browser_download_url <<<"$meta")"
   digest="$(jq -r '.digest // empty' <<<"$meta")"

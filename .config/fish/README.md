@@ -150,7 +150,7 @@ always prefix with `command` inside the alias body to avoid infinite recursion.
 | Alias | Expands to |
 |-------|-----------|
 | `v`, `vi`, `vim`, `nv` | `nvim` |
-| `svim` | `sudo -E nvim` (preserves your nvim config) |
+| `svim` | `SUDO_EDITOR=nvim sudo -e` (preserves your nvim config) |
 | `inv` | `nvim (fzf -m --preview="bat --color=always {}")` |
 
 #### bat (replaces cat)
@@ -404,7 +404,15 @@ Universal extractor. Handles: `.tar.gz` `.tar.bz2` `.tar.xz` `.tar.zst` `.tar`
 `.bz2` `.gz` `.zip` `.7z` `.rar` `.Z` `.zst`.
 
 #### `mkenv [src] [dst]`
-Copy `.env.example` → `.env`. Refuses to overwrite existing `.env`.
+Create `.env` from `.env.example` by default. Requires Python 3 and a
+destination filesystem with hard-link support. The copy is staged privately
+(mode `0600`, subject to umask) beside the destination and published only
+after the write succeeds. Any existing destination, including a directory
+or dangling symlink, is refused. On filesystems without hard links, such
+as exFAT, creation fails and the source is unchanged. After a forced kill,
+check the destination directory for private staging files named
+`.env.mkenv-*` before staging changes. Other repositories may lack an
+ignore rule for these files.
 
 #### `json [file]`
 Pretty-print JSON from file or stdin, rendered with bat syntax highlighting.
