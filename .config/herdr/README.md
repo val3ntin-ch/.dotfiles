@@ -62,7 +62,8 @@ pane is identified by session **and** pane id.
 | `--json` | all lists | rows as JSON, for scripts |
 | `--help` | everywhere | usage |
 
-- In a terminal, long values are shortened with `…` to fit. In a pipe or file they
+- In a terminal, long values are shortened with `…` to fit, and a very
+  narrow pane leaves out the directory. In a pipe or file they
   are complete and without colour. `NO_COLOR=1` turns colour off.
 - `--json` is a small, stable list of rows. For everything herdr knows, use the
   native command: `herdr --session work agent list`.

@@ -131,11 +131,15 @@ def table:
       ($natural;
         ((add + 2 * (length - 1)) - $max_width) as $excess
         | if $max_width > 0 and $excess > 0
-          then .[$i] = ([.[$i] - $excess, ([.[$i], 12] | min)] | max) else . end)) as $widths
+          then .[$i] = ([.[$i] - $excess, ([.[$i], ([($headers[$i] | length), 8] | max)] | min)] | max) else . end)) as $widths
+  # still too wide: leave the directory out, so that names and ids stay readable
+  | (if $max_width > 0 and $headers[-1] == "DIRECTORY"
+        and ($widths | add + 2 * (length - 1)) > $max_width
+     then ($headers | length) - 1 else ($headers | length) end) as $count
   | ([$headers] + ($rows | map(map(.[1])))) | to_entries[] | .key as $line
-  | .value | to_entries
+  | .value[:$count] | to_entries
   | map(.key as $i | .value | cut($widths[$i]; $headers[$i] == "DIRECTORY")
-      | if $i < ($headers | length) - 1 then . + " " * ($widths[$i] - width) else . end
+      | if $i < $count - 1 then . + " " * ($widths[$i] - width) else . end
       | if $color and $line > 0 then paint($headers[$i]) else . end)
   | join("  ") | sub(" +$"; "")
   | if $color and $line == 0 then "\u001b[1m\(.)\u001b[0m" else . end
