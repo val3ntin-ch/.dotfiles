@@ -52,6 +52,7 @@ and Linux. Every file lives in `~/.config/zsh/` — tracked by git via GNU Stow.
             ├── git.zsh
             ├── completions.zsh
             ├── dotenv.zsh        ← load approved literal .env values on cd
+            ├── herdr.zsh         ← hs, ha, hgo, …: readable herdr commands
             └── magic-enter.zsh   ← empty Enter → git status / eza
 ```
 
@@ -680,6 +681,9 @@ All functions live in `conf.d/functions.zsh` and `conf.d/git.zsh`.
 | Function | Usage | What it does |
 |---|---|---|
 | `hdev` | `hdev`, `hdev myproject`, `hdev -a codex ./path`, `hdev -o`, `hdev -n` | nvim (70%) + agent (30%, default `claude`) for a project; focuses what already runs; uses the pane you typed it in, then idle shell panes, before splitting; inside a git repo uses the repo root. `-o` agent only, `-n` forces a new workspace. Prints what it did and herdr errors |
+
+`hs` `hw` `ht` `hp` `ha` `haa` `hgo` `hlab`: sessions, workspaces, tabs, panes and agents as
+tables, a picker and a practice agent. Run `hhelp`, or see [herdr/README.md](../herdr/README.md).
 
 ### Nvim / plugin updates
 

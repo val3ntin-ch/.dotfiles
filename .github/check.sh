@@ -88,6 +88,13 @@ fi
 section "Neovim environment"
 .github/test-neovim-health.sh || fail "Neovim environment"
 
+section "Herdr commands (fake herdr, then real servers in a temporary home)"
+.github/test-herdr-cli.sh > "$TMP_HOME/herdr-cli.log" 2>&1 & cli_tests=$!
+.github/test-herdr-live.sh > "$TMP_HOME/herdr-live.log" 2>&1 & live_tests=$!
+wait "$cli_tests" || { cat "$TMP_HOME/herdr-cli.log"; fail "Herdr commands"; }
+wait "$live_tests" || { cat "$TMP_HOME/herdr-live.log"; fail "Herdr commands on real servers"; }
+tail -qn1 "$TMP_HOME/herdr-cli.log" "$TMP_HOME/herdr-live.log"
+
 section "Updater (mock package managers)"
 .github/test-updater.sh || fail "update.sh"
 
@@ -109,6 +116,9 @@ for sh in zsh fish; do
 done
 command -v fish >/dev/null && env -i HOME="$TMP_HOME" PATH=/usr/bin:/bin TERM=dumb "$(command -v fish)" -c 'functions -q hdev' \
   || fail "fish: hdev function not found"
+# through the stowed links, as on a fresh machine
+env -i HOME="$TMP_HOME" PATH="$PATH" zsh -fc 'source "$HOME/.config/zsh/conf.d/herdr.zsh" && herdr-help' >/dev/null \
+  || fail "zsh: herdr commands not found"
 
 printf '\n'
 if ((${#FAILED[@]})); then

@@ -503,6 +503,10 @@ when none is free (or the workspace is created). `-o` opens the
 agent only; `-n` always creates a new workspace (`-e` still works = default). Prints what it did each time. With no argument inside a git repo, the project is the repo root.
 Must run inside herdr; any herdr error is printed (then run `~/.dotfiles/doctor.sh`).
 
+#### `hs` `hw` `ht` `hp` `ha` `haa` `hgo` `hlab` `hhelp`
+Sessions, workspaces, tabs, panes and agents as tables, a picker and a practice agent (`conf.d/herdr.fish`).
+Run `hhelp`, or see [herdr/README.md](../herdr/README.md).
+
 ---
 
 ### Updates / helpers
