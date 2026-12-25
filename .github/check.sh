@@ -31,6 +31,9 @@ done < <(tracked '*.fish')
 
 fish --no-config .github/test-fish.fish || fail "Fish helper regressions"
 
+section "eza aliases accept a path"
+.github/test-eza-aliases.sh || fail "eza aliases"
+
 section "Lua syntax"
 while IFS= read -r -d '' f; do
   luac -p "$f" || fail "lua syntax: $f"

@@ -1,11 +1,11 @@
 # ~/.config/fish/conf.d/tools-eza.fish
 if status is-interactive
     if type -q eza
-        alias ls  "eza --group-directories-first --icons"
-        alias ll  "eza -l -g --icons"
-        alias la  "eza -a --icons"
-        alias lla "eza -la -g --icons"
-        alias llt "eza -la -g --icons --tree --level=2"
+        alias ls  "eza --group-directories-first --icons=auto"
+        alias ll  "eza -l -g --icons=auto"
+        alias la  "eza -a --icons=auto"
+        alias lla "eza -la -g --icons=auto"
+        alias llt "eza -la -g --icons=auto --tree --level=2"
     else
         # macOS BSD ls fallback
         alias ls  "ls -p -G"
