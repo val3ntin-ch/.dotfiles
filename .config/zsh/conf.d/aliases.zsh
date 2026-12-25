@@ -41,11 +41,11 @@
 #   --level=N           → tree depth limit
 
 if command -v eza &>/dev/null; then
-  alias ls='eza --group-directories-first --icons'
-  alias ll='eza -l -g --icons'
-  alias la='eza -a --icons'
-  alias lla='eza -la -g --icons'
-  alias llt='eza -la -g --icons --tree --level=2'
+  alias ls='eza --group-directories-first --icons=auto'
+  alias ll='eza -l -g --icons=auto'
+  alias la='eza -a --icons=auto'
+  alias lla='eza -la -g --icons=auto'
+  alias llt='eza -la -g --icons=auto --tree --level=2'
 else
   # macOS BSD ls fallback
   alias ls='ls -p -G'

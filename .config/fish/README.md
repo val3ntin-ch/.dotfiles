@@ -273,11 +273,11 @@ color-coded permissions. Configured via `EZA_COLORS` (Catppuccin) in env.fish.
 
 | Alias | Expands to |
 |-------|-----------|
-| `ls` | `eza --group-directories-first --icons` |
-| `ll` | `eza -l -g --icons` |
-| `la` | `eza -a --icons` |
-| `lla` | `eza -la -g --icons` |
-| `llt` | `eza -la -g --icons --tree --level=2` |
+| `ls` | `eza --group-directories-first --icons=auto` |
+| `ll` | `eza -l -g --icons=auto` |
+| `la` | `eza -a --icons=auto` |
+| `lla` | `eza -la -g --icons=auto` |
+| `llt` | `eza -la -g --icons=auto --tree --level=2` |
 
 ---
 

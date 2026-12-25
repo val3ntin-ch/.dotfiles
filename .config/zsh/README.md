@@ -363,11 +363,11 @@ fallback line in `.zsh_plugins.txt`. Both are compatible with fzf-tab and autosu
 
 | Alias | Command | Use case |
 |---|---|---|
-| `ls` | `eza --group-directories-first --icons` | Default listing |
-| `ll` | `eza -l -g --icons` | Long listing |
-| `la` | `eza -a --icons` | Include hidden files |
-| `lla` | `eza -la -g --icons` | Long + hidden |
-| `llt` | `eza -la -g --icons --tree --level=2` | Tree + details |
+| `ls` | `eza --group-directories-first --icons=auto` | Default listing |
+| `ll` | `eza -l -g --icons=auto` | Long listing |
+| `la` | `eza -a --icons=auto` | Include hidden files |
+| `lla` | `eza -la -g --icons=auto` | Long + hidden |
+| `llt` | `eza -la -g --icons=auto --tree --level=2` | Tree + details |
 
 Without eza installed these fall back to BSD `ls` equivalents.
 

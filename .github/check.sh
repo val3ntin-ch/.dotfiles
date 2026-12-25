@@ -31,6 +31,12 @@ done < <(tracked '*.fish')
 
 fish --no-config .github/test-fish.fish || fail "Fish helper regressions"
 
+section "eza aliases accept a path"
+# eza's --icons takes an optional value: as the last flag it swallows the path (`ls dir`)
+if git grep -nE -- "alias .*eza .*--icons( |'|\"|\$)" -- '*.zsh' '*.fish'; then
+  fail "eza alias with bare --icons (use --icons=auto)"
+fi
+
 section "Lua syntax"
 while IFS= read -r -d '' f; do
   luac -p "$f" || fail "lua syntax: $f"
