@@ -67,8 +67,8 @@ Options for lists: --json (for scripts) · --full (nothing shortened)
 Native JSON is unchanged: herdr agent list
 
 KEYS (prefix Ctrl+t, then)      lowercase and Shift are different keys
-  f go to       o workspaces    r resize mode    Shift+r reload config
-  [ copy mode   q detach        g split right    v split down
+  g go to       w workspaces    r resize mode    Shift+r reload config
+  [ copy mode   q detach        v split right    - split down
 HELP
 }
 
@@ -329,7 +329,7 @@ cmd_goto() {
     -*) die "unknown option $1 (see herdr-goto --help)" 2 ;;
   esac
   query="$*"
-  need fzf "Install it with ./install.sh, or use herdr's own picker: Ctrl+t then f"
+  need fzf "Install it with ./install.sh, or use Herdr Go To with Ctrl+t then g"
   load_sessions
   while IFS= read -r name; do targets+=("$name"); done < <(running_sessions)
   ((${#targets[@]})) || die "no running herdr sessions. Start one with: herdr"

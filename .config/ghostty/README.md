@@ -188,5 +188,6 @@ Ghostty default keybindings (macOS) — none overridden in config:
 | Decrease font size | `Cmd+-` |
 | Reset font size | `Cmd+0` |
 
-Splits are Ghostty-native — separate from herdr splits (`prefix+v/g`).
+Ghostty handles `Cmd+D` and `Cmd+Shift+D` directly. In Herdr, press `Ctrl+t`,
+then `v` for a new pane on the right or `-` for one below.
 

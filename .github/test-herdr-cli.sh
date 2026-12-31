@@ -221,6 +221,7 @@ hasnt "preview is safe" "$out" SECRET
 echo "── missing tools"
 for t in bash sh perl jq cat dirname basename mktemp rm head; do ln -s "$(command -v "$t")" "$tmp/nofzf/$t"; done
 err="$(PATH="$tmp/nofzf" "$CLI" goto 2>&1)"; is "no fzf: exit 1" "$?" 1; has "no fzf: says so" "$err" "fzf not found"
+has "no fzf: suggests the built-in Go To shortcut" "$err" "Ctrl+t then g"
 err="$(PATH="$tmp/nofzf" "$CLI" agents 2>&1)"; is "no herdr: exit 1" "$?" 1; has "no herdr: says so" "$err" "herdr not found"
 
 echo "── lab agent refuses"

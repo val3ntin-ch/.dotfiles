@@ -85,7 +85,9 @@ Works on any distro family with **apt** (Debian, Ubuntu, Mint, Pop!_OS),
 How it gets each tool:
 
 1. **Native packages first** (apt/dnf/pacman) — names are mapped per
-   distro; a name the distro doesn't have is skipped, not fatal.
+   distro. On Arch, the installer includes the separate
+   [libatomic package](https://archlinux.org/packages/core/x86_64/libatomic/files/)
+   so Node LTS can load `libatomic.so.1`. The installer skips unavailable package names.
 2. **Upstream fallback** for anything missing or too old, into `~/.local/bin`:
    GitHub releases (lazygit, eza, delta, vivid, ouch, yazi, gh, zoxide, fzf,
    resvg), neovim's release tarball when the distro's nvim is older than
@@ -392,7 +394,7 @@ link aside, then move the saved file back. Avoid adopting secrets into the repo.
 Plain `herdr` reopens the default persistent session. In a separate Ghostty
 tab outside Herdr, use `herdr --session learning` to create or reopen an
 independent session. `herdr session list` lists sessions. For another project
-in the current session, use `hdev -n <directory>` and switch with `Ctrl+t o`.
+in the current session, use `hdev -n <directory>` and switch with `Ctrl+t w`.
 
 Prefix is `Ctrl+t` (same as the old tmux setup).
 
@@ -404,18 +406,19 @@ Prefix is `Ctrl+t` (same as the old tmux setup).
 | `hhelp` | All herdr commands and keys. Details: [.config/herdr/README.md](.config/herdr/README.md) |
 | `Ctrl+h/j/k/l` in nvim | Move between nvim splits, then into the neighbouring herdr pane |
 | `prefix h/j/k/l` | Move between herdr panes (from a shell/agent pane) |
-| `prefix g` / `prefix v` | Split side by side / stacked |
-| `prefix o` | Workspace picker (was sesh) |
+| `prefix v` | Open a pane on the right |
+| `prefix -` | Open a pane below |
+| `prefix w` | Workspace picker |
 | `prefix shift+g` | New git worktree workspace — run a second agent on its own branch |
 | `prefix alt+g` / `prefix y` | lazygit / yazi popup |
-| `prefix f` | Go to (was `prefix g` in herdr defaults) |
+| `prefix g` | Go To |
 | `prefix r` | Enter resize mode. Press `h` (left), `j` (down), `k` (up) or `l` (right) repeatedly without the prefix. Press `Esc` to exit. |
 | `prefix Shift+r` | Reload config |
 | `prefix ?` | All keys |
 
-**Sessions persist.** Herdr keeps a background server; closing Ghostty or
-detaching (`prefix q`) leaves everything running, and `herdr` reattaches. After
-a reboot or server restart herdr restores every workspace, tab and pane and
+**Sessions persist.** Detach with `prefix q`. The server keeps the terminals
+open. Run `herdr` for `default` or `herdr session attach learning` for `learning`.
+After a reboot or server restart Herdr restores every workspace, tab and pane and
 resumes each agent into its conversation (`[session] resume_agents_on_restore`).
 An agent that never got a message has nothing to resume (Claude prints `No
 conversation found`) and nvim isn't restored — those panes come back as plain

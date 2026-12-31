@@ -29,7 +29,8 @@ fzf --fish >/dev/null 2>&1 && ok "fzf --fish" || fail "fzf lacks --fish (needs >
 
 # node toolchain lives under fnm
 eval "$(fnm env --shell bash --log-level quiet)"
-for c in node npm codex pnpm yarn markdownlint-cli2 tree-sitter; do
+node --version >/dev/null && ok "node (fnm)" || fail "node failed to start (fnm)"
+for c in npm codex pnpm yarn markdownlint-cli2 tree-sitter; do
   command -v "$c" >/dev/null && ok "$c (fnm)" || fail "missing: $c"
 done
 
