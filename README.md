@@ -85,8 +85,9 @@ Works on any distro family with **apt** (Debian, Ubuntu, Mint, Pop!_OS),
 How it gets each tool:
 
 1. **Native packages first** (apt/dnf/pacman) — names are mapped per
-   distro. On Arch, the installer includes `libatomic` so Node LTS can load
-   `libatomic.so.1`. The installer skips unavailable package names.
+   distro. On Arch, the installer includes the separate
+   [libatomic package](https://archlinux.org/packages/core/x86_64/libatomic/files/)
+   so Node LTS can load `libatomic.so.1`. The installer skips unavailable package names.
 2. **Upstream fallback** for anything missing or too old, into `~/.local/bin`:
    GitHub releases (lazygit, eza, delta, vivid, ouch, yazi, gh, zoxide, fzf,
    resvg), neovim's release tarball when the distro's nvim is older than

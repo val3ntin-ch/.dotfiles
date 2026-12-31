@@ -161,7 +161,8 @@ case $PM in
   dnf)    BASE=(gcc gcc-c++ make curl git ca-certificates unzip xz file fontconfig sudo procps-ng util-linux-user findutils)
           PKGS=(zsh fish stow jq ripgrep fzf zoxide bat fd-find golang gh git-delta eza lazygit
                 vivid neovim watchman ffmpeg-free poppler-utils ImageMagick 7zip python3 xclip wl-clipboard) ;;
-  # The Node LTS binary installed by fnm needs libatomic.so.1 on minimal Arch.
+  # Node LTS via fnm needs libatomic.so.1, now split out of gcc-libs on Arch.
+  # https://archlinux.org/packages/core/x86_64/libatomic/files/
   pacman) BASE=(base-devel libatomic curl git ca-certificates unzip xz file fontconfig sudo procps-ng findutils)
           PKGS=(zsh fish stow jq ripgrep fzf zoxide bat fd go github-cli git-delta eza lazygit
                 vivid ouch yazi starship neovim ffmpeg poppler imagemagick 7zip resvg python xclip wl-clipboard) ;;

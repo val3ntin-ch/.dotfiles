@@ -329,7 +329,7 @@ cmd_goto() {
     -*) die "unknown option $1 (see herdr-goto --help)" 2 ;;
   esac
   query="$*"
-  need fzf "Install it with ./install.sh, or use herdr's own picker: Ctrl+t then f"
+  need fzf "Install it with ./install.sh, or use Herdr Go To with Ctrl+t then g"
   load_sessions
   while IFS= read -r name; do targets+=("$name"); done < <(running_sessions)
   ((${#targets[@]})) || die "no running herdr sessions. Start one with: herdr"
