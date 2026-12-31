@@ -136,6 +136,9 @@ Press `Ctrl+t`, release, then the key. Lowercase and Shift are different keys.
 | `-` | New pane below (horizontal split) |
 | `q` | detach; everything keeps running |
 
+After pulling `main`, press `Ctrl+t`, release, then `Shift+r` in each running
+session to load the new keys. Run `hhelp` to see the shortcuts.
+
 ## Practice agent
 
 `hlab` shows a simulated agent in the current pane. No AI runs and nothing is paid.
