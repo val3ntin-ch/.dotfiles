@@ -21,9 +21,6 @@ manifest_check = false
 prefix = "ctrl+t"
 resize_mode = "prefix+r"
 reload_config = "prefix+shift+r"
-# was the sesh picker (prefix+o)
-workspace_picker = "prefix+o"
-goto = "prefix+f"
 open_notification_target = "prefix+shift+o"
 
 [[keys.command]]

@@ -119,7 +119,7 @@ What Enter does:
 
 Selecting an agent marks it as seen, so `done` becomes `idle`.
 Git branches are not searchable here, because herdr's snapshot does not include
-them. The native picker (`Ctrl+t` `f`) can search branches.
+them. The native picker (`Ctrl+t` `g`) can search branches.
 
 ## Keys
 
@@ -127,8 +127,8 @@ Press `Ctrl+t`, release, then the key. Lowercase and Shift are different keys.
 
 | Key | Action |
 |---|---|
-| `f` | Go To, this session only. Inside it: `/` search, `b` `w` `i` `d` filter by state, `a` all |
-| `o` | workspace picker |
+| `g` | Go To, this session only. Inside it: `/` search, `b` `w` `i` `d` filter by state, `a` all |
+| `w` | Workspace picker |
 | `r` | resize mode: `h` `j` `k` `l`, then `Esc` |
 | `Shift+r` | reload the config |
 | `[` | copy mode |
@@ -169,7 +169,7 @@ Say the letter in your head; the Romanian hint helps it stick.
 | 1 | `hs`, `hw`, `ht`, `hp`: from the largest thing to the smallest | *sesiuni → spații → taburi → panouri* |
 | 2 | Open three tabs; run `hlab` with working, blocked and idle, one in each | *lucrează, blocat, liber* |
 | 3 | `ha`, then `ha --blocked`: who waits for you? | *cine mă așteaptă?* |
-| 4 | `Ctrl+t` `f`, then `b`, `w`, `i`, `a`, `Esc` | *f = find, găsește* |
+| 4 | `Ctrl+t` `g`, then `b`, `w`, `i`, `a`, `Esc` | *g = Go To, mergi la* |
 | 5 | `hgo`, type `sim blocked`, `Enter` | *go = du-te* |
 | 6 | Make a Done agent as shown above and find it with `haa --done` | *gata, dar nevăzut* |
 | 7 | `Ctrl+t` `r` and resize, `Esc`; then `Ctrl+t` `Shift+r` to reload | *r mic = redimensionare, R mare = reîncărcare* |

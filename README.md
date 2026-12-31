@@ -392,7 +392,7 @@ link aside, then move the saved file back. Avoid adopting secrets into the repo.
 Plain `herdr` reopens the default persistent session. In a separate Ghostty
 tab outside Herdr, use `herdr --session learning` to create or reopen an
 independent session. `herdr session list` lists sessions. For another project
-in the current session, use `hdev -n <directory>` and switch with `Ctrl+t o`.
+in the current session, use `hdev -n <directory>` and switch with `Ctrl+t w`.
 
 Prefix is `Ctrl+t` (same as the old tmux setup).
 
@@ -406,10 +406,10 @@ Prefix is `Ctrl+t` (same as the old tmux setup).
 | `prefix h/j/k/l` | Move between herdr panes (from a shell/agent pane) |
 | `prefix v` | Open a pane on the right |
 | `prefix -` | Open a pane below |
-| `prefix o` | Workspace picker (was sesh) |
+| `prefix w` | Workspace picker |
 | `prefix shift+g` | New git worktree workspace — run a second agent on its own branch |
 | `prefix alt+g` / `prefix y` | lazygit / yazi popup |
-| `prefix f` | Go to (was `prefix g` in herdr defaults) |
+| `prefix g` | Go To |
 | `prefix r` | Enter resize mode. Press `h` (left), `j` (down), `k` (up) or `l` (right) repeatedly without the prefix. Press `Esc` to exit. |
 | `prefix Shift+r` | Reload config |
 | `prefix ?` | All keys |
