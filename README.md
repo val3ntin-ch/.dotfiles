@@ -404,7 +404,8 @@ Prefix is `Ctrl+t` (same as the old tmux setup).
 | `hhelp` | All herdr commands and keys. Details: [.config/herdr/README.md](.config/herdr/README.md) |
 | `Ctrl+h/j/k/l` in nvim | Move between nvim splits, then into the neighbouring herdr pane |
 | `prefix h/j/k/l` | Move between herdr panes (from a shell/agent pane) |
-| `prefix g` / `prefix v` | Split side by side / stacked |
+| `prefix v` | Open a pane on the right |
+| `prefix -` | Open a pane below |
 | `prefix o` | Workspace picker (was sesh) |
 | `prefix shift+g` | New git worktree workspace — run a second agent on its own branch |
 | `prefix alt+g` / `prefix y` | lazygit / yazi popup |

@@ -1,6 +1,5 @@
 # ~/.config/herdr/config.toml
-# Herdr — terminal agent multiplexer. Replaces tmux + sesh. Prefix and split
-# keys match the old tmux config (C-t, v/g) so muscle memory carries over.
+# Herdr — terminal agent multiplexer. Replaces tmux + sesh.
 # Full reference: `herdr --default-config`.
 
 # first-run notification setup already chosen — don't show it again
@@ -22,12 +21,8 @@ manifest_check = false
 prefix = "ctrl+t"
 resize_mode = "prefix+r"
 reload_config = "prefix+shift+r"
-# was tmux `bind v` (stacked) / `bind g` (side by side)
-split_horizontal = "prefix+v"
-split_vertical = "prefix+g"
 # was the sesh picker (prefix+o)
 workspace_picker = "prefix+o"
-# defaults moved off the keys taken above (goto was prefix+g, notification prefix+o)
 goto = "prefix+f"
 open_notification_target = "prefix+shift+o"
 

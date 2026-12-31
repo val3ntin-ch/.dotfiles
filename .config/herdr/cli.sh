@@ -68,7 +68,7 @@ Native JSON is unchanged: herdr agent list
 
 KEYS (prefix Ctrl+t, then)      lowercase and Shift are different keys
   f go to       o workspaces    r resize mode    Shift+r reload config
-  [ copy mode   q detach        g split right    v split down
+  [ copy mode   q detach        v split right    - split down
 HELP
 }
 

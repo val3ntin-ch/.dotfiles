@@ -132,8 +132,8 @@ Press `Ctrl+t`, release, then the key. Lowercase and Shift are different keys.
 | `r` | resize mode: `h` `j` `k` `l`, then `Esc` |
 | `Shift+r` | reload the config |
 | `[` | copy mode |
-| `g` | vertical split: new pane on the right |
-| `v` | horizontal split: new pane below |
+| `v` | New pane on the right (vertical split) |
+| `-` | New pane below (horizontal split) |
 | `q` | detach; everything keeps running |
 
 ## Practice agent
